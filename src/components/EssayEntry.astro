@@ -1,0 +1,80 @@
+---
+import type { CollectionEntry } from 'astro:content'
+import Art from './Art.astro'
+import { formatDate } from '../essays'
+
+interface Props {
+  entry: CollectionEntry<'essays'>
+  dated?: boolean
+}
+const {
+  entry: { id, data },
+  dated = false,
+} = Astro.props
+---
+
+<a href={'/essays/' + id + '/'}>
+  <Art name={data.artwork} />
+  <div>
+    <h3>{data.title}</h3>
+    <p>{data.description}</p>
+    {dated && data.revision && <time datetime={data.revision}>{formatDate(data.revision)}</time>}
+  </div>
+</a>
+<style>
+  a {
+    display: grid;
+    grid-template-columns: 23% 1fr;
+    gap: 5%;
+    align-items: start;
+    padding: 24px 0;
+  }
+  a + a {
+    border-top: 1px solid var(--rule);
+  }
+  a :global(svg) {
+    margin-top: 4px;
+  }
+  h3 {
+    font-size: clamp(22px, 1.78vw, 26px);
+    line-height: 1.16;
+    letter-spacing: -0.034em;
+    text-wrap: pretty;
+  }
+  p {
+    font: 400 clamp(17px, 1.28vw, 19px)/1.39 var(--serif);
+    margin-top: 8px;
+    letter-spacing: -0.01em;
+    text-wrap: pretty;
+  }
+  time {
+    font-size: 14px;
+    display: block;
+    color: var(--muted);
+    margin-top: 12px;
+  }
+  a:hover h3 {
+    color: var(--link);
+  }
+  @media (max-width: 600px) {
+    a {
+      grid-template-columns: 23% minmax(0, 1fr);
+      align-items: center;
+      row-gap: 12px;
+    }
+    div {
+      display: contents;
+    }
+    a :global(svg) {
+      margin-top: 0;
+    }
+    h3 {
+      font-size: clamp(20px, 5vw, 24px);
+    }
+    p,
+    time {
+      grid-column: 1/-1;
+      margin: 0;
+    }
+  }
+</style>

@@ -1,0 +1,105 @@
+---
+import Page from '../layouts/Page.astro'
+import { papers, source } from '../papers'
+---
+
+<Page
+  title="Research"
+  section="Research"
+  description="Manuscripts, formal proofs and network constructions by Anton Totomanov."
+>
+  <div class="shell bibliography">
+    <h1>Papers</h1>
+    {papers.map(({ id, title, abstract, file, proof, essay }) => (
+      <section id={id}>
+        <a class="sheet" href={'/papers/' + file + '.pdf'} aria-label={'PDF of ' + title}>
+          <img src={'/papers/' + file + '.png'} alt="" loading="lazy" />
+        </a>
+        <div>
+          <h2>
+            <a href={'/papers/' + file + '.pdf'}>{title}</a>
+          </h2>
+          <p class="by">Anton Totomanov　·　December 2026</p>
+          <p>{abstract}</p>
+          <div class="refs">
+            <a href={'/papers/' + file + '.pdf'}>PDF</a>
+            <a href={source + 'paper/' + file + '.tex'}>TeX</a>
+            <a href={source + 'proofs/' + proof + '.lean'}>Lean proof</a>
+            {id === 'young' && <a href="/records/?id=Sort_256_3639_41">Circuit</a>}
+            {id === 'lower-bound' && <a href={source + 'paper/anc/cert.json'}>Certificate</a>}
+            {essay && <a href={'/essays/' + essay + '/'}>Essay</a>}
+            <a href={'/papers/' + file + '.bib'} download>
+              BibTeX
+            </a>
+          </div>
+        </div>
+      </section>
+    ))}
+  </div>
+</Page>
+<style>
+  .bibliography {
+    max-width: 1020px;
+  }
+  h1 {
+    font-size: clamp(38px, 4.2vw, 58px);
+    margin: clamp(32px, 4vw, 60px) 0;
+  }
+  section {
+    display: grid;
+    grid-template-columns: 18% 1fr;
+    gap: 6%;
+    padding-block: clamp(28px, 3.8vw, 56px);
+    border-top: 1px solid var(--rule);
+    align-items: start;
+  }
+  .sheet img {
+    width: 100%;
+    border: 1px solid var(--rule);
+  }
+  .sheet:hover img {
+    border-color: var(--ink);
+  }
+  h2 {
+    font-size: clamp(24px, 2.1vw, 32px);
+    line-height: 1.13;
+    letter-spacing: -0.032em;
+    text-wrap: pretty;
+  }
+  .by,
+  .refs {
+    font: 500 15px/1.5 var(--sans);
+    margin-top: 14px;
+  }
+  .by {
+    color: var(--muted);
+  }
+  p {
+    font: 400 clamp(18px, 1.42vw, 20px)/1.52 var(--serif);
+    margin-top: 15px;
+  }
+  .refs {
+    display: flex;
+    gap: 8px 22px;
+    flex-wrap: wrap;
+    margin-top: 20px;
+  }
+  .refs a {
+    border-bottom: 1px solid #c8735f;
+  }
+  a:hover {
+    color: #a72917;
+  }
+  @media (max-width: 680px) {
+    section {
+      display: block;
+    }
+    .sheet {
+      display: none;
+    }
+    .by,
+    .refs {
+      font-size: 14px;
+    }
+  }
+</style>

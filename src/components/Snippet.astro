@@ -1,0 +1,61 @@
+---
+const { label, code } = Astro.props
+---
+
+<div class="sample">
+  <div>
+    <span>{label}</span>
+    <button>Copy</button>
+  </div>
+  <pre>{code}</pre>
+</div>
+<script>
+  for (const box of document.querySelectorAll<HTMLElement>('.sample')) {
+    const b = box.querySelector('button')!
+    b.onclick = async () => {
+      const pre = box.querySelector('pre')!
+      try {
+        await navigator.clipboard.writeText(pre.textContent!)
+        b.textContent = 'Copied'
+      } catch {
+        const range = document.createRange()
+        range.selectNodeContents(pre)
+        getSelection()?.removeAllRanges()
+        getSelection()?.addRange(range)
+        b.textContent = 'Selected'
+      }
+      setTimeout(() => (b.textContent = 'Copy'), 1750)
+    }
+  }
+</script>
+<style>
+  .sample {
+    background: var(--ink);
+    color: var(--paper);
+    min-width: 0;
+    padding: 16px 21px 24px;
+    margin-top: 18px;
+  }
+  .sample div {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font: 500 14px var(--mono);
+    color: var(--yellow);
+  }
+  button {
+    border: 1px solid #fff4;
+    padding: 6px 12px;
+    color: var(--paper);
+    background: none;
+  }
+  button:hover {
+    color: var(--yellow);
+  }
+  pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font: 500 clamp(12px, 1.43vw, 17px)/1.7 var(--mono);
+    margin: 14px 0 0;
+  }
+</style>

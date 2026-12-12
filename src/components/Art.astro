@@ -1,0 +1,173 @@
+---
+const { name, wide = false } = Astro.props
+const ink = '#13162b',
+  red = '#f13e2f',
+  coral = '#ff633e',
+  orange = '#ff9a32',
+  yellow = '#ffdb55',
+  cream = '#fff2d7'
+const colors = [red, coral, orange, yellow, cream]
+const y = (i: number) => 104 + 83 * i
+// Two bundles run under one another. Each pass gets a knockout in the colour of the plate.
+function band(a: number, b: number, c: number, r: number) {
+  const x = y(a),
+    m = y(b),
+    z = y(c)
+  return `M-170 ${x - r} H46 C181 ${x - r} 195 ${m - r} 330 ${m - r} S475 ${z - r} 610 ${z - r} H643
+   V${z + r} H610 C475 ${z + r} 465 ${m + r} 330 ${m + r} S181 ${x + r} 46 ${x + r} H-170Z`
+}
+const paths = [
+  [3, 0, 2],
+  [4, 1, 3],
+  [0, 2, 4],
+  [1, 3, 0],
+  [2, 4, 1],
+].map(([a, b, c]) => ({
+  d: band(a, b, c, 29),
+  mask: band(a, b, c, 42.5),
+  color: colors[c],
+}))
+---
+
+<svg
+  class="plate"
+  viewBox={wide && name === 'weave' ? '-158 0 1300 540' : '0 0 800 540'}
+  fill="none"
+  aria-hidden="true"
+  focusable="false"
+>
+  {name === 'weave' && (
+    <>
+      <rect x="-158" width="1300" height="540" fill={ink} />
+      {paths.map(({ d, mask, color }) => (
+        <g>
+          <path d={mask} fill={ink} />
+          <path d={d} fill={color} />
+        </g>
+      ))}
+      {colors.map((color, i) => (
+        <g fill={color} style={'--delay:' + i * 48 + 'ms'}>
+          {Array.from({ length: wide ? i + 1 : 1 }, (_, j) => (
+            <circle
+              class="terminal"
+              cx={698 + j * 83}
+              cy={y(i)}
+              r="29"
+              style={'--delay:' + (j + i) * 48 + 'ms'}
+            />
+          ))}
+          <path
+            d={'M' + (753 + (wide ? i * 83 : 0)) + ' ' + y(i) + 'H1142'}
+            stroke={color}
+            stroke-width="58"
+          />
+        </g>
+      ))}
+    </>
+  )}
+  {name === 'vector' && (
+    <>
+      <rect width="800" height="540" fill={coral} />
+      {[ink, cream, yellow, ink, cream, yellow, ink].map((c, i) => (
+        <g fill={c} transform={'translate(' + (i * 142 - 60) + ' 0)'}>
+          <path d="M-145 -5h112l140 222H-5Z M-145 545h112l140-222H-5Z" />
+          <circle cx="30" cy="270" r="37" class="terminal" style={'--delay:' + i * 45 + 'ms'} />
+        </g>
+      ))}
+    </>
+  )}
+  {name === 'arches' && (
+    <>
+      <rect width="800" height="540" fill={coral} />
+      {[ink, cream, ink, yellow, ink, orange, ink, red, ink].map((c, i) => (
+        <path
+          d={
+            'M' +
+            (-34 + 44 * i) +
+            ' 540 V490 a' +
+            (434 - i * 44) +
+            ' ' +
+            (434 - i * 44) +
+            ' 0 0 1 ' +
+            (868 - i * 88) +
+            ' 0 V540Z'
+          }
+          fill={c}
+        />
+      ))}
+      <circle class="terminal" cx="400" cy="473" r="44" fill={cream} />
+      <circle class="terminal" cx="48" cy="62" r="88" fill={ink} />
+      <circle class="terminal" cx="752" cy="62" r="88" fill={ink} />
+    </>
+  )}
+  {name === 'registers' && (
+    <>
+      <rect width="800" height="540" fill={ink} />
+      {Array.from({ length: 16 }, (_, i) =>
+        Array.from({ length: 16 }, (_, j) => {
+          const x = 25 + j * 50,
+            y = 10 + i * 35,
+            c = colors[Math.floor((j < 8 ? (i * 9 + j * 7) % 16 : i) / 3.3)]
+          return j < 8 ? (
+            <circle cx={x} cy={y} r={16} fill={c} />
+          ) : (
+            <rect x={x - 23} y={y - 15} width="46" height="30" fill={c} />
+          )
+        }),
+      )}
+    </>
+  )}
+  {name === 'bits' && (
+    <>
+      <rect width="800" height="540" fill={yellow} />
+      {Array.from({ length: 48 }, (_, i) => {
+        const x = 50 + (i % 8) * 100,
+          y = 20 + Math.floor(i / 8) * 100
+        const one = [
+          0, 3, 6, 9, 10, 12, 15, 16, 19, 21, 22, 25, 26, 28, 30, 31, 32, 34, 35, 37, 40, 41, 44,
+          46,
+        ].includes(i)
+        return one ? (
+          <path
+            d={'M' + (x - 18) + ' ' + (y - 38) + 'h36v76h-36z'}
+            fill={i % 3 === 0 ? red : ink}
+          />
+        ) : (
+          <circle
+            class="terminal"
+            cx={x}
+            cy={y}
+            r="25"
+            stroke={i % 3 === 2 ? red : ink}
+            stroke-width="25"
+            style={'--delay:' + (i % 8) * 30 + 'ms'}
+          />
+        )
+      })}
+    </>
+  )}
+</svg>
+<style>
+  .plate {
+    width: 100%;
+    height: auto;
+    overflow: hidden;
+  }
+  .terminal {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    :global(a:hover) .terminal {
+      animation: pluck 0.55s var(--delay, 0s) ease both;
+    }
+    @keyframes pluck {
+      45% {
+        transform: scale(0.36);
+      }
+      80% {
+        transform: scale(1.09);
+      }
+    }
+  }
+</style>

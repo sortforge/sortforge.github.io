@@ -1,0 +1,222 @@
+---
+import data from '../data/bench-data.json'
+---
+
+<figure class="bench" data-sf-bench>
+  <div class="pickers">
+    <label>
+      Suite
+      <select aria-label="Benchmark suite">
+        {data.suites.map((s) => (
+          <option value={s.id} selected={s.id === Astro.props.defaultSuite}>
+            {s.label}
+          </option>
+        ))}
+      </select>
+    </label>
+    <label>
+      Processor
+      <select aria-label="Processor">
+        {data.suites[0].archs.map((a) => (
+          <option value={a.id} selected={a.id === Astro.props.defaultArch}>
+            {a.label}
+          </option>
+        ))}
+      </select>
+    </label>
+    <label>
+      Integers<select aria-label="Integers"></select>
+    </label>
+  </div>
+  <div class="unit">
+    <span data-sf-unit></span>
+    <label>
+      <input type="checkbox" data-log /> Log scale
+    </label>
+  </div>
+  <div class="legend"></div>
+  <svg role="img" aria-label="Time per integer by array length" tabindex="0"></svg>
+  <div class="readings">
+    <output aria-live="polite"></output>
+    <button type="button" aria-expanded="false" data-sf-table-toggle>
+      All results
+    </button>
+  </div>
+  <div class="scroll" data-sf-table hidden tabindex="0">
+    <table></table>
+  </div>
+  <figcaption>
+    The horizontal axis shows array length on a logarithmic scale. Tap a point or use the arrow keys
+    to read a timing. Choose a name to add or remove a line.
+  </figcaption>
+  <script type="application/json" set:html={JSON.stringify(data.suites)}></script>
+</figure>
+<script>
+  import { showBench } from '../lib/measurements.js'
+  document.querySelectorAll('[data-sf-bench]').forEach(showBench)
+</script>
+<style>
+  .bench {
+    margin: 38px auto 24px;
+    font: 400 16px/1.4 var(--sans);
+    letter-spacing: -0.01em;
+    max-width: 980px;
+  }
+  .pickers,
+  .unit,
+  .legend,
+  .readings {
+    display: flex;
+    align-items: center;
+    gap: 12px 24px;
+    flex-wrap: wrap;
+  }
+  .pickers {
+    border-block: 1px solid;
+    padding-block: 14px;
+  }
+  .pickers label {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 14px;
+    color: var(--muted);
+  }
+  select,
+  button {
+    background: none;
+    border: 0;
+    color: var(--ink);
+    font-weight: 550;
+    letter-spacing: -0.02em;
+    padding: 6px 0;
+  }
+  select {
+    font-size: 16px;
+  }
+  .unit,
+  .readings {
+    justify-content: space-between;
+  }
+  .unit {
+    margin: 26px 0 12px;
+    color: var(--muted);
+  }
+  .unit label {
+    font-size: 14px;
+  }
+  input {
+    accent-color: var(--ink);
+  }
+  .legend {
+    gap: 4px 20px;
+  }
+  .legend :global(button) {
+    border: 0;
+    background: none;
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 0;
+    letter-spacing: -0.02em;
+    font-weight: 550;
+  }
+  .legend :global(button:before) {
+    content: '';
+    width: 10px;
+    height: 10px;
+    border-radius: 100%;
+    background: var(--c);
+  }
+  .legend :global([aria-pressed='false']) {
+    font-weight: 400;
+    color: var(--muted);
+  }
+  .legend :global([aria-pressed='false']:before) {
+    background: transparent;
+    box-shadow: inset 0 0 0 1px var(--rule);
+  }
+  svg {
+    width: 100%;
+    cursor: crosshair;
+    touch-action: pan-y;
+    margin: 12px 0 6px;
+  }
+  .readings {
+    border-bottom: 1px solid var(--rule);
+    padding: 10px 0 14px;
+    align-items: baseline;
+  }
+  output {
+    display: flex;
+    gap: 5px 18px;
+    font: 500 14px/1.5 var(--mono);
+    flex-wrap: wrap;
+    flex: 1;
+  }
+  .readings button {
+    font-size: 15px;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  .scroll {
+    overflow: auto;
+    max-width: 100%;
+  }
+  table {
+    width: 100%;
+    font: 500 13px var(--mono);
+    border-collapse: collapse;
+    white-space: nowrap;
+    margin-top: 12px;
+    text-align: right;
+  }
+  table :global(:is(td, th)) {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--rule);
+    font-weight: 500;
+  }
+  table :global(tr.selected) {
+    background: var(--cream);
+  }
+  table :global(th:first-child) {
+    position: sticky;
+    left: 0;
+    background: var(--paper);
+  }
+  .bench figcaption {
+    font: 400 15px/1.45 var(--sans);
+    margin: 14px 0 0;
+    max-width: 70ch;
+    color: var(--muted);
+  }
+  @media (max-width: 720px) {
+    .pickers {
+      gap: 6px 15px;
+    }
+    .pickers label {
+      display: grid;
+      gap: 0;
+      font-size: 12px;
+    }
+    .pickers select {
+      font-size: 14px;
+      max-width: 100%;
+    }
+    .legend {
+      gap: 2px 14px;
+      font-size: 14px;
+    }
+    .unit {
+      font-size: 14px;
+    }
+    .readings {
+      gap: 12px;
+    }
+    output {
+      min-width: 100%;
+      font-size: 13px;
+    }
+  }
+</style>

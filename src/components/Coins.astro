@@ -1,0 +1,150 @@
+<figure class="coins lab">
+  <div class="modes">
+    <button data-pair="0" aria-pressed="true">
+      Independent coins
+    </button>
+    <button data-pair="1" aria-pressed="false">
+      Paired coins
+    </button>
+  </div>
+  <div class="graph">
+    <div class="group">
+      <span>Before</span>
+      <div class="matrix"></div>
+      <strong>4 and 4</strong>
+    </div>
+    <svg viewBox="0 0 64 40" width="56" aria-hidden="true">
+      <path d="M2 20H60L43 4M60 20L43 36" stroke="currentColor" stroke-width="3" fill="none" />
+    </svg>
+    <div class="group">
+      <span>After</span>
+      <div class="matrix"></div>
+      <strong data-totals></strong>
+    </div>
+  </div>
+  <div class="row" aria-live="polite"></div>
+  <figcaption>
+    Each row has the same chance of being picked. A dark circle is zero, a red one is one. The
+    numbers under the columns count the ones.
+  </figcaption>
+</figure>
+<script>
+  const coins = document.querySelector('.coins')!
+  const buttons = coins.querySelectorAll<HTMLButtonElement>('[data-pair]')
+  function draw(paired: boolean) {
+    const rows = ['00', '00', paired ? '00' : '01', '01', '10', paired ? '11' : '10', '11', '11']
+    buttons.forEach((b) =>
+      b.setAttribute('aria-pressed', String(Boolean(+b.dataset.pair!) === paired)),
+    )
+    coins.querySelectorAll('.matrix').forEach((box, k) => {
+      box.replaceChildren(
+        ...rows.map((bits, j) => {
+          const row = document.createElement('div')
+          row.className = bits[0] !== bits[1] ? 'unequal' : ''
+          for (const bit of k ? [...bits].sort() : bits) {
+            const value = document.createElement('span')
+            value.textContent = bit
+            value.className = bit === '1' ? 'one' : ''
+            row.append(value)
+          }
+          if (j === 2 || j === 5)
+            row.animate(
+              [
+                { opacity: 0.1, transform: 'scale(.7)' },
+                { opacity: 1, transform: 'scale(1)' },
+              ],
+              { duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 380 },
+            )
+          return row
+        }),
+      )
+    })
+    coins.querySelector('[data-totals]')!.textContent = paired ? '3 and 5' : '2 and 6'
+    coins.querySelector('.row')!.textContent = paired
+      ? '2 of 8 pairs disagree. The outputs are closer to a tie.'
+      : '4 of 8 pairs disagree. One output gets three times as many ones.'
+  }
+  buttons.forEach((b) => (b.onclick = () => draw(b.dataset.pair === '1')))
+  draw(false)
+</script>
+<style>
+  .coins {
+    max-width: 680px;
+  }
+  .modes,
+  .graph {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .modes {
+    gap: 22px;
+    border-bottom: 1px solid;
+  }
+  button {
+    padding: 10px 0;
+    font-weight: 550;
+    background: none;
+    border: 0;
+    border-bottom: 3px solid transparent;
+    letter-spacing: -0.02em;
+    font-size: clamp(14px, 2.4vw, 19px);
+  }
+  button[aria-pressed='true'] {
+    border-color: var(--coral);
+  }
+  .graph {
+    gap: clamp(16px, 6vw, 76px);
+    padding: 24px 12px;
+    background: #f8efd9;
+  }
+  .graph svg {
+    width: 9%;
+  }
+  .group {
+    text-align: center;
+    width: 30%;
+  }
+  .group > span {
+    font: 500 13px var(--mono);
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+  }
+  .group strong {
+    font-size: clamp(20px, 3vw, 28px);
+    font-weight: 550;
+    letter-spacing: -0.03em;
+  }
+  .matrix {
+    margin: 10px 0;
+  }
+  .matrix :global(div) {
+    display: flex;
+    justify-content: space-evenly;
+    padding: 3px 0;
+  }
+  .matrix :global(span) {
+    display: grid;
+    place-items: center;
+    background: var(--ink);
+    color: white;
+    width: clamp(24px, 4vw, 34px);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    font: 500 15px var(--mono);
+  }
+  .matrix :global(.one) {
+    background: var(--coral);
+    color: var(--ink);
+  }
+  .matrix :global(.unequal) {
+    background: #ffdb5585;
+  }
+  .row {
+    background: var(--ink);
+    color: var(--paper);
+    padding: 14px 20px;
+    text-align: center;
+    text-wrap: pretty;
+  }
+</style>

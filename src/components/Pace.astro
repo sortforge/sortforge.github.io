@@ -1,0 +1,241 @@
+---
+import data from '../data/bench-data.json'
+const samples = data.suites.flatMap((s) =>
+  s.archs
+    .filter((a) => a.id !== 'neon')
+    .map((a) => {
+      const table = a.types.find((t) => t.id === 'int32') ?? a.types[0]
+      const other = s.id === 'srr' ? 'vqsort' : '2026avx2 (djbsort)'
+      const column = (id: string) => table.series.find((c) => c.id === id)!.values
+      const x = column(s.id === 'srr' ? 'ttsort (CT)' : 'ttsort' + a.id),
+        y = column(other)
+      return { suite: s.id, arch: a.id, rows: table.lengths.map((n, i) => [n, x[i], y[i]]) }
+    }),
+)
+---
+
+<figure class="pace lab" data-samples={JSON.stringify(samples)}>
+  <div class="suite">
+    <div role="group" aria-label="Comparison">
+      <button aria-pressed="true" data-rival="1">
+        djbsort
+      </button>
+      <button aria-pressed="false" data-rival="0">
+        vqsort
+      </button>
+    </div>
+    <select aria-label="Timing table">
+      <option value="avx512">AVX-512 run</option>
+      <option value="avx2">AVX2 run</option>
+    </select>
+  </div>
+  <div class="head">
+    <span>Length</span>
+    <span>Cycles per integer</span>
+    <span>ttsort</span>
+    <span data-name>djbsort</span>
+  </div>
+  <div class="readings"></div>
+  <output class="verdict" aria-live="polite"></output>
+  <figcaption></figcaption>
+</figure>
+<script>
+  const pace = document.querySelector<HTMLElement>('.pace')!
+  type Table = { suite: string; arch: string; rows: number[][] }
+  const samples: Table[] = JSON.parse(pace.dataset.samples!)
+  const arch = pace.querySelector('select')!
+  const buttons = pace.querySelectorAll<HTMLButtonElement>('[data-rival]')
+  const readings = pace.querySelector<HTMLElement>('.readings')!
+  const summary = pace.querySelector('output')!
+  let suite = 'supercop',
+    length = 65536
+  const fmt = (n: number) => n.toLocaleString('en-US')
+  function render() {
+    const other = suite === 'supercop' ? 'djbsort' : 'vqsort'
+    const { rows } = samples.find((t) => t.suite === suite && t.arch === arch.value)!
+    const max = Math.ceil(Math.max(...rows.flatMap(([, a, b]) => [a, b])))
+    const scale = (value: number) => (value / max) * 100 + '%'
+    const label = arch.value === 'avx512' ? 'AVX-512' : 'AVX2'
+    pace.querySelector('[data-name]')!.textContent = other
+    pace.querySelector('figcaption')!.textContent =
+      suite === 'supercop'
+        ? 'SUPERCOP 2026. ttsort ' +
+          label +
+          ' and djbsort 2026avx2 at all eleven lengths. Signed 32-bit keys.'
+        : 'sort-research-rs. Random signed 32-bit keys, ' +
+          label +
+          ' table. No lengths were sampled between 16,384 and 65,536.'
+    if (!rows.some(([n]) => n === length)) length = 65536
+    const entries = rows.map(([n, a, b]) => {
+      const row = document.createElement('button')
+      row.innerHTML =
+        '<span>' +
+        fmt(n) +
+        '</span><span class="plot"><i></i><i></i></span><span>' +
+        a.toFixed(2) +
+        '</span><span>' +
+        b.toFixed(2) +
+        '</span>'
+      row.style.setProperty('--a', scale(a))
+      row.style.setProperty('--b', scale(b))
+      row.setAttribute(
+        'aria-label',
+        fmt(n) + ' keys, ttsort ' + a + ', ' + other + ' ' + b + ' cycles per integer',
+      )
+      function activate() {
+        length = n
+        for (const entry of entries) entry.setAttribute('aria-pressed', String(row === entry))
+        summary.textContent =
+          'n = ' +
+          fmt(n) +
+          '　' +
+          (a === b
+            ? 'Equal medians'
+            : (a < b ? 'ttsort' : other) +
+              ' used ' +
+              Math.abs(b - a).toFixed(2) +
+              ' fewer cycles per integer (' +
+              Math.round((1 - Math.min(a, b) / Math.max(a, b)) * 100) +
+              '%).')
+      }
+      row.onclick = activate
+      row.onfocus = activate
+      return row
+    })
+    readings.replaceChildren(...entries)
+    entries[rows.findIndex(([n]) => n === length)].click()
+  }
+  buttons.forEach(
+    (b) =>
+      (b.onclick = () => {
+        suite = b.dataset.rival === '1' ? 'supercop' : 'srr'
+        buttons.forEach((el) => el.setAttribute('aria-pressed', String(el === b)))
+        render()
+      }),
+  )
+  arch.onchange = render
+  render()
+</script>
+<style>
+  .pace {
+    max-width: 740px;
+    font-variant-numeric: tabular-nums;
+  }
+  .suite,
+  .suite div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+  }
+  .suite {
+    border-bottom: 1px solid;
+    gap: 6px;
+  }
+  .suite button,
+  select {
+    background: none;
+    border: none;
+    font: 550 16px var(--sans);
+    padding: 10px 0;
+  }
+  .suite button[aria-pressed='true'] {
+    box-shadow: inset 0 -3px var(--red);
+  }
+  select {
+    font-size: 14px;
+  }
+  .head,
+  .readings :global(button) {
+    display: grid;
+    align-items: center;
+    grid-template-columns: 5.3em 1fr 5.6em 5.6em;
+    text-align: right;
+    width: 100%;
+    padding: 8px 6px;
+    font: 500 clamp(13px, 1.3vw, 16px)/1.4 var(--mono);
+    letter-spacing: -0.03em;
+  }
+  .head {
+    font-family: var(--sans);
+    font-weight: 550;
+    letter-spacing: -0.01em;
+    padding-block: 14px;
+  }
+  .head span:first-child,
+  .readings :global(span:first-child) {
+    text-align: left;
+  }
+  .head span:nth-child(2) {
+    text-align: center;
+  }
+  .head span:nth-child(3),
+  .readings :global(span:nth-child(3)) {
+    color: #ac2819;
+  }
+  .readings :global(button) {
+    background: none;
+    border: 0;
+    border-top: 1px solid var(--rule);
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .readings :global(button:hover),
+  .readings :global(button[aria-pressed='true']) {
+    background: #ffefd2;
+  }
+  .readings :global(.plot) {
+    position: relative;
+    margin: 0 6px;
+    height: 17px;
+  }
+  .readings :global(i) {
+    position: absolute;
+    left: 0;
+    top: 3px;
+    height: 2px;
+    width: var(--a);
+    background: var(--red);
+  }
+  .readings :global(i + i) {
+    top: 12px;
+    width: var(--b);
+    background: var(--ink);
+  }
+  .readings :global(i::after) {
+    content: '';
+    position: absolute;
+    right: 0;
+    top: 50%;
+    width: 7px;
+    height: 7px;
+    transform: translate(50%, -50%);
+    border-radius: 50%;
+    background: inherit;
+  }
+  .verdict {
+    display: block;
+    border-top: 1px solid;
+    padding-top: 12px;
+    font-size: 16px;
+  }
+  @media (max-width: 550px) {
+    .head,
+    .readings :global(button) {
+      grid-template-columns: 4em 1fr 4em 4.2em;
+      padding-inline: 0;
+    }
+    .head span:nth-child(2) {
+      font-size: 12px;
+    }
+    .suite div {
+      gap: 14px;
+    }
+    .suite button {
+      font-size: 15px;
+    }
+    .verdict {
+      min-height: 4em;
+    }
+  }
+</style>

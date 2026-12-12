@@ -1,0 +1,1062 @@
+---
+import catalog from '../data/records-catalog.json'
+---
+
+<section id="catalog">
+  <div class="choices">
+    <div class="tabs">
+      <button data-family="sorting" aria-pressed="true">
+        Sorting <sup>{catalog.counts.sorting}</sup>
+      </button>
+      <button data-family="median" aria-pressed="false">
+        Median <sup>{catalog.counts.median}</sup>
+      </button>
+    </div>
+    <button class="view" data-view aria-expanded="false" aria-controls="circuit">
+      Circuit viewer
+    </button>
+  </div>
+  <div id="circuit" hidden>
+    <div class="size">
+      <button class="step-back" data-prev aria-label="Previous input size"></button>
+      <select aria-label="Input size" data-size></select>
+      <button class="step-forward" data-next aria-label="Next input size"></button>
+    </div>
+    <div class="stage">
+      <div class="machine">
+        <div class="modes">
+          <div class="toggle">
+            <button data-mode="values" aria-pressed="true">
+              Values
+            </button>
+            <button data-mode="wiring" aria-pressed="false">
+              Wiring
+            </button>
+          </div>
+          <div class="tools">
+            <select aria-label="Input order" data-order>
+              <option value="random">Shuffled</option>
+              <option value="reversed">Reversed</option>
+              <option value="step01">Ones & zeros</option>
+            </select>
+            <button data-mix aria-label="Shuffle again" title="Shuffle again">
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+              >
+                <path d="M2 5h2c6 0 8 14 14 14h4m-4-4 4 4-4 4M2 19h2q3 0 6-5M14 9q2-4 5-4h3m-4-4 4 4-4 4" />
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div class="visual">
+          <canvas
+            data-values
+            aria-label="Bar height shows the number on each wire, from left to right."
+          ></canvas>
+          <canvas
+            data-wires
+            hidden
+            aria-label="Comparators in parallel layers. Select a wire to follow its connections."
+          ></canvas>
+          <span data-status>Loading network…</span>
+        </div>
+        <div class="controls">
+          <button data-play aria-label="Play layers">
+            <svg width="24" height="24" viewBox="0 0 24 24">
+              <path d="M6 3L21 12L6 21Z" fill="currentColor" />
+            </svg>
+          </button>
+          <button class="step-back" data-back aria-label="Previous layer"></button>
+          <input type="range" min="0" value="0" data-layer aria-label="Layer" />
+          <button class="step-forward" data-step aria-label="Next layer"></button>
+          <span data-progress></span>
+        </div>
+        <div class="wire-tools" hidden>
+          <select data-color aria-label="Color wires by">
+            <option value="span">By distance</option>
+            <option value="layer">By layer</option>
+            <option value="trace">By value</option>
+          </select>
+          <select data-zoom aria-label="Wire window">
+            <option value="0">All wires</option>
+            <option value="32">32 wires</option>
+            <option value="16">16 wires</option>
+          </select>
+          <input data-offset type="range" aria-label="First wire" min="0" value="0" hidden />
+          <button data-clear hidden>
+            Clear wire
+          </button>
+        </div>
+        <p class="caption" data-readout></p>
+      </div>
+      <div class="trade">
+        <div class="numbers">
+          <div>
+            <strong data-count></strong> Comparisons
+          </div>
+          <div>
+            <strong data-depth></strong> Layers
+          </div>
+        </div>
+        <div data-variants>
+          <div class="frontier"></div>
+          <p data-cost></p>
+        </div>
+        <p data-purpose></p>
+        <div class="links">
+          <a data-download download>
+            Download JSON
+          </a>
+          <button data-link>Copy link</button>
+        </div>
+        <button class="inspect" data-inspect>
+          Full-screen comparison
+        </button>
+        <details class="metadata">
+          <summary>Source and verification</summary>
+          <div data-stats></div>
+          <p data-prior></p>
+          <a href="#references" data-method>
+            Comparison sources
+          </a>
+          <br />
+          <a data-evidence>Construction notes</a>
+          <br />
+          <a data-source>View original circuit</a>
+          <p data-kind></p>
+          <pre data-verify></pre>
+        </details>
+      </div>
+    </div>
+  </div>
+  <dialog aria-label="Full-screen wiring inspector">
+    <div class="topline">
+      <h2>Follow a value</h2>
+      <button aria-label="Close inspector">Close ×</button>
+    </div>
+    <div class="opts">
+      <label>
+        Compare with <select data-other></select>
+      </label>
+      <label>
+        Input wire <input type="number" min="0" data-follow />
+      </label>
+      <label>
+        <input type="checkbox" data-magnify /> Zoom to value
+      </label>
+      <label>
+        <input type="checkbox" data-only /> Current layer only
+      </label>
+    </div>
+    <div class="panes">
+      {[0, 1].map((i) => (
+        <figure hidden={!!i}>
+          <figcaption></figcaption>
+          <canvas aria-label="Full network with selected input highlighted"></canvas>
+        </figure>
+      ))}
+    </div>
+    <div class="controls">
+      <button class="step-back" aria-label="Back one layer" data-left></button>
+      <input data-scrub aria-label="Compare at layer" type="range" min="0" />
+      <button class="step-forward" data-right aria-label="Forward one layer"></button>
+      <span data-step-label></span>
+    </div>
+    <p data-trace></p>
+  </dialog>
+  <div class="context" id="references">
+    <details>
+      <summary>Reference constructions</summary>
+      <p>
+        Up to 64 inputs, the reference is the smallest circuit with the same number of inputs and no
+        more layers in Bert Dobbelaere’s{' '}
+        <a href="https://bertdobbelaere.github.io/sorting_networks_extended.html">sorting</a> and{' '}
+        <a href="https://bertdobbelaere.github.io/median_networks.html">median</a> lists, captured
+        12 December 2026. The lists overlap with this archive.
+      </p>
+      <p>
+        Above 64 inputs the reference is <a href="/papers/main.pdf">Batcher’s odd-even mergesort</a>{' '}
+        at powers of two, regardless of depth. Sizes without a reference are omitted. Bars give the
+        relative change in size. Negative values denote smaller circuits.
+      </p>
+      <div class="head">
+        <span>Inputs / Layers</span>
+        <span>Reference / Archive　 Δ</span>
+      </div>
+      <div data-refs></div>
+    </details>
+    <details data-history>
+      <summary>256 inputs, 1968–2026</summary>
+      <p>
+        Selected constructions by date. The baseline is 3,600 comparators.{' '}
+        <a href="/papers/main.pdf">Historical table and bibliography</a>
+      </p>
+      {[
+        [1968, 'Batcher', 3839],
+        [1971, 'Van Voorhis', 3673],
+        [1972, 'Green', 3725],
+        [1974, 'Van Voorhis', 3651],
+        [1975, 'Drysdale & Young', 3657],
+        [2026, 'SortForge', 3639],
+      ].map(([date, name, n]) => (
+        <div class="era">
+          <span>
+            {date}　{name}
+          </span>
+          <div>
+            <i style={'width:' + (Number(n) - 3600) / 2.4 + '%'}></i>
+          </div>
+          <b>{n.toLocaleString('en-US')}</b>
+        </div>
+      ))}
+    </details>
+  </div>
+  <div class="list" id="circuits">
+    <h2 hidden data-heading>
+      Sorting networks
+    </h2>
+
+    <details class="overview">
+      <summary>Size and depth by input count</summary>
+      <select aria-label="Efficiency metric" data-metric>
+        <option value="scale">Comparisons ÷ (n log₂ n)</option>
+        <option value="work">Comparisons per input</option>
+        <option value="depth">Layers ÷ log₂ n</option>
+      </select>
+      <div data-chart></div>
+      <p data-hint>Each point is a design. Select one to run it.</p>
+    </details>
+    <div class="filters">
+      <div class="filter">
+        <select aria-label="Show designs" data-filter>
+          <option value="all">All designs</option>
+          <option value="isMinSize">Minimum size per input count</option>
+          <option value="isMinDepth">Minimum depth per input count</option>
+          <option value="multiple">Multiple constructions</option>
+        </select>
+        <span data-amount></span>
+      </div>
+      <div class="limits">
+        <label>
+          Max size <input type="number" min="1" placeholder="Any" data-max-size />
+        </label>
+        <label>
+          Max depth <input type="number" min="1" placeholder="Any" data-max-depth />
+        </label>
+      </div>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          {[
+            ['N', 'Inputs'],
+            ['L', 'Size'],
+            ['D', 'Depth'],
+          ].map(([key, title]) => (
+            <th>
+              <button data-key={key}>{title}</button>
+            </th>
+          ))}
+          <th class="extra">Archived verification</th>
+          <th>Data</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+    <p>
+      Source files and verification reports are in the{' '}
+      <a href="https://github.com/sortforge/sortforge/tree/841aa0f14e02e451ed51df545cfa8139199b29a8/records">
+        SortForge archive
+      </a>
+      . Comparator indices start at zero. The two central outputs of an even-width median network
+      may appear in either order.
+    </p>
+  </div>
+  <script
+    type="application/json"
+    is:inline
+    id="records-data"
+    set:html={JSON.stringify(catalog.records).replaceAll('<', '\\u003c')}
+  />
+</section>
+<script>
+  import { initRecords } from '../lib/catalog.js'
+  initRecords(document.querySelector('#catalog'))
+</script>
+<style>
+  button,
+  select {
+    background: none;
+    border: none;
+    padding: 0;
+    letter-spacing: -0.02em;
+  }
+  button:disabled {
+    opacity: 0.3;
+    cursor: default;
+  }
+  button:not(:disabled):hover,
+  .links a:hover {
+    color: #b23518;
+  }
+  .choices,
+  .size,
+  .tabs,
+  .modes,
+  .toggle,
+  .tools,
+  .controls,
+  .wire-tools,
+  .links,
+  .filter,
+  .numbers {
+    display: flex;
+    align-items: center;
+  }
+  .choices,
+  .modes,
+  .links,
+  .filter,
+  .numbers {
+    justify-content: space-between;
+  }
+  .choices {
+    border-bottom: 1px solid;
+    gap: 12px;
+  }
+  .tabs {
+    gap: clamp(24px, 3vw, 52px);
+  }
+  .tabs button {
+    font-size: clamp(20px, 2.1vw, 30px);
+    letter-spacing: -0.045em;
+    font-weight: 550;
+    padding: 0 0 15px;
+    position: relative;
+    color: var(--muted);
+  }
+  .tabs [aria-pressed='true'] {
+    color: var(--ink);
+  }
+  .tabs [aria-pressed='true']:after {
+    content: '';
+    position: absolute;
+    inset: auto 0 -1px;
+    height: 4px;
+    background: var(--coral);
+  }
+  sup {
+    font: 500 12px var(--mono);
+    letter-spacing: 0;
+  }
+  .size {
+    gap: 14px;
+    padding-bottom: 12px;
+  }
+  th[aria-sort] button::after {
+    content: '';
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    border: solid currentColor;
+    border-width: 1.5px 1.5px 0 0;
+    margin-left: 6px;
+    vertical-align: middle;
+    transform: rotate(-45deg);
+  }
+  th[aria-sort='descending'] button::after {
+    transform: rotate(135deg);
+    vertical-align: 0.18em;
+  }
+  .size button {
+    font-size: 22px;
+    width: 32px;
+  }
+  select {
+    cursor: pointer;
+    font-size: 16px;
+    font-weight: 550;
+    padding: 4px 2px;
+  }
+  .size select {
+    font-size: 20px;
+    letter-spacing: -0.035em;
+  }
+  .stage {
+    display: grid;
+    grid-template-columns: minmax(0, 1.95fr) minmax(315px, 1fr);
+    gap: clamp(32px, 5vw, 78px);
+    margin-top: 32px;
+  }
+  .machine,
+  .trade {
+    min-width: 0;
+  }
+  .modes {
+    margin-bottom: 18px;
+  }
+  .tools,
+  .toggle,
+  .wire-tools {
+    gap: 16px;
+  }
+  .toggle button,
+  .tools select,
+  .tools button {
+    padding: 6px 0;
+    font-size: 16px;
+    font-weight: 550;
+  }
+  .toggle button {
+    border-bottom: 2px solid transparent;
+    color: var(--muted);
+  }
+  .toggle [aria-pressed='true'] {
+    border-color: var(--ink);
+    color: var(--ink);
+  }
+  .tools button {
+    padding-inline: 3px;
+  }
+  .visual {
+    position: relative;
+  }
+  canvas {
+    width: 100%;
+    display: block;
+  }
+  [data-values] {
+    height: clamp(260px, 22vw, 340px);
+    background: var(--ink);
+  }
+  [data-wires] {
+    cursor: crosshair;
+  }
+  [data-status] {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    background: var(--ink);
+    color: var(--paper);
+  }
+  .controls {
+    gap: 12px;
+    padding: 13px 0;
+  }
+  .controls button {
+    font-size: 32px;
+    line-height: 1;
+    width: 32px;
+    height: 40px;
+    display: grid;
+    place-items: center;
+  }
+  .controls [data-play] {
+    background: var(--ink);
+    color: white;
+    border-radius: 50%;
+    width: 42px;
+    height: 42px;
+    padding: 0;
+    flex: none;
+  }
+  .controls [data-play]:hover {
+    background: var(--coral);
+    color: var(--ink);
+  }
+  input[type='range'] {
+    flex: 1;
+    min-width: 45px;
+    accent-color: var(--red);
+    cursor: pointer;
+    height: 24px;
+  }
+  [data-progress],
+  .filter span {
+    font: 500 14px var(--mono);
+    white-space: nowrap;
+  }
+  .wire-tools {
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+  .caption,
+  .trade p,
+  .list p {
+    font-size: 17px;
+    line-height: 1.42;
+    letter-spacing: -0.017em;
+    text-wrap: pretty;
+  }
+  .caption {
+    font-size: 16px;
+    color: var(--muted);
+    min-height: 2.8em;
+  }
+  .trade {
+    padding-top: 7px;
+    display: flex;
+    flex-direction: column;
+    align-self: start;
+    gap: 22px;
+  }
+  .numbers {
+    justify-content: flex-start;
+    gap: clamp(30px, 5vw, 86px);
+    font-size: 17px;
+    font-weight: 500;
+    letter-spacing: -0.025em;
+  }
+  .numbers strong {
+    display: block;
+    font-size: clamp(46px, 4.5vw, 68px);
+    font-weight: 550;
+    letter-spacing: -0.06em;
+    line-height: 1.13;
+  }
+  .frontier {
+    margin: 4px 0 12px;
+  }
+  .frontier :global(svg) {
+    width: 100%;
+    overflow: visible;
+  }
+  .frontier :global([role='button']) {
+    cursor: pointer;
+    outline-offset: 3px;
+  }
+  .frontier :global([role='button']:hover circle) {
+    stroke: var(--red);
+    stroke-width: 3;
+  }
+  .links {
+    border-top: 1px solid var(--rule);
+    padding-top: 16px;
+    justify-content: flex-start;
+    gap: 26px;
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: -0.025em;
+  }
+  .links > * {
+    text-decoration: underline;
+    text-underline-offset: 5px;
+  }
+  summary {
+    cursor: pointer;
+    font-size: 17px;
+    font-weight: 550;
+    letter-spacing: -0.02em;
+  }
+  details[open] summary {
+    margin-bottom: 16px;
+  }
+  .overview {
+    border-bottom: 1px solid var(--rule);
+    padding: 14px 0;
+    margin: 0;
+  }
+  .overview summary {
+    font-size: 16px;
+  }
+  [data-chart] :global(svg) {
+    display: block;
+    width: 100%;
+    margin-top: 20px;
+  }
+  [data-chart] :global(circle) {
+    cursor: pointer;
+  }
+  .overview p {
+    font-size: 16px;
+    margin-bottom: 0;
+  }
+  .metadata {
+    font-size: 15px;
+    line-height: 1.55;
+  }
+  [data-stats] {
+    white-space: pre-line;
+  }
+  .metadata a {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .list {
+    margin: 0;
+    padding: 0;
+  }
+  .list h2 {
+    font-size: clamp(32px, 3.4vw, 54px);
+  }
+  .list p {
+    margin: 15px 0 30px;
+    max-width: 70ch;
+  }
+  .list a {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .filter {
+    gap: 16px;
+  }
+  .view {
+    font-weight: 550;
+    border-bottom: 1px solid var(--coral);
+    margin-bottom: 12px;
+  }
+  #circuit {
+    padding: 22px 0 28px;
+    border-bottom: 1px solid;
+  }
+  #circuit .size {
+    justify-content: flex-start;
+    padding: 0;
+  }
+  .filters {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 24px 0;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .filters .limits {
+    margin: 0;
+    font-size: 15px;
+  }
+  #catalog tbody :global(td) {
+    padding: 11px 0;
+  }
+  #catalog tbody :global(a) {
+    font: 500 15px var(--mono);
+    color: #982a18;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-thickness: 1px;
+    text-decoration-color: #c8735f;
+  }
+  #catalog tbody :global(td:last-child a) {
+    font: 500 14px var(--sans);
+  }
+  #catalog th:last-child {
+    text-align: right;
+    width: 60px;
+  }
+  #catalog th:first-child,
+  #catalog th:nth-child(2),
+  #catalog th:nth-child(3) {
+    width: 15%;
+  }
+  @media (max-width: 600px) {
+    .view {
+      font-size: 14px;
+      margin: 0;
+    }
+    .choices {
+      justify-content: space-between;
+      border-bottom: 1px solid;
+    }
+    .choices .tabs {
+      gap: 15px;
+      width: auto;
+      border: 0;
+    }
+    .choices .tabs button {
+      font-size: 17px;
+    }
+    .choices .tabs sup {
+      font-size: 10px;
+    }
+    .choices .view {
+      margin-bottom: 10px;
+    }
+    .filter {
+      width: 100%;
+      gap: 4px;
+    }
+    .filters .limits input {
+      width: 58px;
+      padding: 5px;
+    }
+    .filters .limits label {
+      gap: 4px;
+      font-size: 14px;
+    }
+    #catalog th:first-child,
+    #catalog th:nth-child(2),
+    #catalog th:nth-child(3) {
+      width: 25%;
+    }
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font: 500 15px var(--mono);
+    text-align: left;
+  }
+  th {
+    font: 550 17px var(--sans);
+    padding-bottom: 12px;
+    letter-spacing: -0.02em;
+  }
+  th:first-child {
+    width: 16%;
+  }
+  th:nth-child(2) {
+    width: 23%;
+  }
+  th:nth-child(3) {
+    width: 16%;
+  }
+  th:last-child {
+    width: 32px;
+  }
+  tbody :global(tr) {
+    border-top: 1px solid var(--rule);
+    cursor: pointer;
+  }
+  tbody :global(tr[aria-current]),
+  tbody :global(tr:hover) {
+    background: var(--cream);
+  }
+  tbody :global(td) {
+    padding: 15px 0;
+  }
+  tbody :global(td:last-child) {
+    text-align: right;
+    padding-right: 6px;
+  }
+  tbody :global(a) {
+    text-decoration: none;
+    font: 550 18px var(--sans);
+  }
+  tbody :global(.extra) {
+    font: 400 16px var(--sans);
+  }
+  tbody :global(tr[aria-current] a) {
+    color: #b12c13;
+  }
+  @media (max-width: 850px) {
+    .stage {
+      grid-template-columns: 1fr;
+      gap: 16px;
+      margin-top: 18px;
+    }
+    .trade {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      column-gap: 26px;
+    }
+    .trade > * {
+      min-width: 0;
+    }
+    [data-variants] {
+      grid-row: span 2;
+    }
+    .metadata {
+      grid-column: span 2;
+    }
+    .numbers {
+      align-self: start;
+    }
+
+    .extra,
+    tbody :global(.extra) {
+      display: none;
+    }
+  }
+  @media (max-width: 600px) {
+    .trade {
+      display: flex;
+      align-items: stretch;
+      gap: 16px;
+    }
+    .choices {
+      flex-wrap: wrap;
+      gap: 16px;
+      border: 0;
+    }
+    .tabs {
+      border-bottom: 1px solid;
+      width: 100%;
+    }
+    .size {
+      justify-content: space-between;
+      width: 100%;
+      padding: 0;
+    }
+    .tabs button {
+      padding-bottom: 10px;
+    }
+    .numbers {
+      width: 100%;
+      gap: 21%;
+    }
+    .controls {
+      gap: 4px;
+    }
+    .controls [data-play] {
+      width: 36px;
+      height: 36px;
+    }
+    .controls input {
+      width: 50px;
+    }
+    [data-progress],
+    .filter span {
+      font-size: 12px;
+    }
+    .tools,
+    .toggle {
+      gap: 11px;
+    }
+    .tools select,
+    .toggle button {
+      font-size: 15px;
+    }
+    [data-values] {
+      height: clamp(170px, 51vw, 245px);
+    }
+    .caption {
+      font-size: 15px;
+    }
+    .modes {
+      margin-bottom: 12px;
+    }
+
+    .filter select {
+      max-width: 74%;
+    }
+    th,
+    table,
+    .filter select {
+      font-size: 14px;
+    }
+    th:first-child {
+      width: 24%;
+    }
+    th:nth-child(2) {
+      width: 42%;
+    }
+  }
+</style>
+<style>
+  .inspect {
+    width: 100%;
+    border: 1px solid;
+    font-weight: 550;
+    padding: 14px 16px;
+  }
+  .metadata p,
+  .context p {
+    font-size: 16px;
+    max-width: 72ch;
+    line-height: 1.55;
+    margin: 14px 0;
+  }
+  .metadata pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    background: var(--cream);
+    padding: 12px;
+    font: 500 13px/1.6 var(--mono);
+  }
+  .context {
+    margin: 0;
+  }
+  .context details {
+    padding: 14px 0;
+    border-bottom: 1px solid var(--rule);
+  }
+  .context summary {
+    font-size: 16px;
+    letter-spacing: -0.015em;
+  }
+  .context a {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .context .head,
+  .topline,
+  .limits,
+  .opts,
+  .opts label,
+  .limits label {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .head,
+  .topline {
+    justify-content: space-between;
+  }
+  .head {
+    font-size: 14px;
+    padding-block: 12px;
+  }
+  [data-refs] :global(button),
+  .era {
+    background: none;
+    border: 0;
+    display: grid;
+    grid-template-columns: 110px 1fr 172px 60px;
+    text-align: right;
+    align-items: center;
+    width: 100%;
+    padding: 10px 0;
+    border-top: 1px solid var(--rule);
+    font: 500 14px var(--mono);
+  }
+  [data-refs] :global(button:hover),
+  [data-refs] :global([aria-current='true']) {
+    background: var(--cream);
+  }
+  [data-refs] :global(span:first-child),
+  .era span {
+    text-align: left;
+  }
+  [data-refs] :global(i) {
+    background: linear-gradient(
+      to right,
+      transparent 49.8%,
+      #13162b77 49.8% 50.2%,
+      transparent 50.2%
+    );
+    height: 22px;
+    position: relative;
+  }
+  [data-refs] :global(i:before) {
+    content: '';
+    position: absolute;
+    top: 6px;
+    left: 50%;
+    height: 10px;
+    width: max(3px, var(--extent));
+    background: var(--red);
+  }
+  [data-refs] :global([data-sign='-1'] i:before) {
+    transform: translateX(-100%);
+    background: var(--ink);
+  }
+  [data-refs] :global([data-sign='0'] i:before) {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    margin-left: -4px;
+    background: var(--orange);
+  }
+  .era {
+    grid-template-columns: min(42%, 236px) 1fr 58px;
+  }
+  .era i {
+    background: var(--ink);
+    height: 10px;
+    display: block;
+  }
+  .era:last-child i {
+    background: var(--red);
+  }
+  .limits {
+    margin: 18px 0 30px;
+  }
+  .limits input,
+  .opts input[type='number'] {
+    background: none;
+    border: 1px solid var(--rule);
+    padding: 8px;
+    width: 86px;
+  }
+  dialog {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    border: 0;
+    background: var(--paper);
+    color: var(--ink);
+    padding: clamp(14px, 2.4vw, 36px);
+    margin: 0;
+    overscroll-behavior: contain;
+  }
+  dialog h2 {
+    font-size: clamp(28px, 3vw, 46px);
+  }
+  .topline button {
+    padding: 10px;
+    font-weight: 550;
+  }
+  .opts {
+    padding: 16px 0;
+    gap: 12px 24px;
+  }
+  .opts label {
+    gap: 7px;
+  }
+  .opts select {
+    max-width: 100%;
+  }
+  .panes {
+    display: flex;
+    gap: 18px;
+  }
+  .panes figure {
+    flex: 1;
+    min-width: 0;
+  }
+  .panes figcaption,
+  [data-step-label] {
+    font: 500 14px var(--mono);
+  }
+  dialog canvas {
+    width: 100%;
+  }
+  @media (max-width: 759px) {
+    .panes {
+      flex-direction: column;
+    }
+    .opts,
+    .opts select,
+    .limits {
+      font-size: 14px;
+    }
+    .opts {
+      gap: 8px 12px;
+    }
+    .opts label {
+      gap: 2px;
+    }
+    .opts input[type='number'] {
+      width: 60px;
+      padding: 4px;
+    }
+    dialog .controls input {
+      width: 48px;
+    }
+    dialog .controls {
+      padding-block: 3px;
+    }
+    dialog [data-trace] {
+      font-size: 14px;
+    }
+    .panes {
+      gap: 7px;
+    }
+    .era,
+    [data-refs] :global(button) {
+      font-size: 12px;
+    }
+    [data-refs] :global(button) {
+      grid-template-columns: 65px 1fr 104px 42px;
+    }
+  }
+</style>

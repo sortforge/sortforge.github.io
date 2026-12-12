@@ -1,0 +1,48 @@
+---
+title: Sorting 256 integers with AVX-512
+description: The smallest SortForge network uses 3,639 comparisons. The routine in ttsort uses 4,288. All 649 extra comparisons come after the columns are sorted.
+category: Implementation note
+format: Engineering
+revision: "2026-12-12"
+artwork: registers
+order: 5
+---
+
+import Kernel from '../../components/Kernel.astro'
+import Timing from '../../components/Timing.astro'
+
+[ttsort’s 256-element kernel](https://github.com/sortforge/ttsort/blob/49f1d96c0bd97bbed4a3ae67acc3cb9d9e19b5c7/src/ttsort_avx512.c#L537-L662) compares elements 0 and 208 before it compares any neighbors. The two integers are 832 bytes apart, but they occupy the same lane in different registers.
+
+## Register layout
+
+The input fills sixteen registers, each holding sixteen signed 32-bit integers. A vector minimum and maximum compare two rows, lane by lane. The first 60 such pairs sort all sixteen columns.
+
+Operation 61 swaps adjacent lanes in row 15. Operation 62 compares that row with row 0. This is the first exchange between even and odd columns.
+
+<Kernel />
+
+The [3,639-comparator network](/essays/twelve-fewer/) starts with the same sixteen column sorts. The two designs diverge at the first permutation.
+
+## Instruction selection
+
+For rows 0 and 13, the [disassembly](/experiment/kernel.txt) shows three instructions interleaved with other work.
+
+<div class="assembly">
+<pre>8647  vmovdqu32 zmm6, [rdi]
+8654  vpmaxsd   zmm8, zmm6, [rdi+0x340]
+8662  vpminsd   zmm12, zmm6, [rdi+0x340]</pre>
+</div>
+
+Both instructions read row 13 directly from memory. Across the kernel, 268 calls to `MINMAX` compile to 268 vector minima and 268 maxima. The other 128 operations in the [source trace](/experiment/trace.json) rearrange the keys.
+
+## Eight arrays in parallel
+
+For a batch of eight arrays, a different layout eliminates cross-lane shuffles. Vector *i* holds key *i* from each array. Every comparator then acts on two whole vectors. The cost is storage for 256 vectors and a transpose at each end.
+
+The same generator produced scalar and eight-lane AVX2 code for both networks. The timings exclude transposition.
+
+<Timing />
+
+The smaller network took 1,944 ns for a single array. In batches of eight it averaged 173 ns per array. The library’s AVX2 routine took 176 ns for a single contiguous array, with no packing required.
+
+[Measurements](/experiment/results.csv) · [Generator](/experiment/run.py) · [Harness](/experiment/bench.c)

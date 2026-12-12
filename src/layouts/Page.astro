@@ -1,0 +1,73 @@
+---
+import '@fontsource-variable/dm-sans/index.css'
+import '@fontsource-variable/source-serif-4/index.css'
+import '@fontsource-variable/source-serif-4/wght-italic.css'
+import '@fontsource/ibm-plex-mono/latin-500.css'
+import '../styles/global.css'
+const {
+  title,
+  description = 'Science lab for comparator networks. Papers, sorting and median networks, and ttsort, a constant-time library for C and Rust.',
+  section = 'Essays',
+  article = false,
+  image = '/social.png',
+} = Astro.props
+const nav = [
+  ['Research', '/research/'],
+  ['Essays', '/essays/'],
+  ['Records', '/records/'],
+  ['ttsort', '/ttsort/'],
+  ['About', '/about/'],
+]
+const deployed = !['localhost', '127.0.0.1'].includes(Astro.site!.hostname)
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#fffbf1" />
+    <title>{title ? title+' — SortForge' : 'SortForge — Science lab for comparator networks'}</title>
+    <meta name="description" content={description} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    {deployed && <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site)} />}
+    <meta property="og:type" content={article ? 'article' : 'website'} />
+    <meta property="og:title" content={title || 'SortForge'} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={deployed ? new URL(image, Astro.site) : image} />
+    <meta name="twitter:card" content="summary_large_image" />
+  </head>
+  <body>
+    <a class="skip" href="#main">
+      Skip to content
+    </a>
+    <header class="shell mast">
+      <a class="brand" href="/" aria-label="SortForge home">
+        <img src="/light.svg" width="712" height="130" alt="SortForge" />
+      </a>
+      <nav aria-label="Main">
+        {nav.map(([text, href]) => (
+          <a
+            href={href}
+            aria-current={
+              section === text ? (href === Astro.url.pathname ? 'page' : 'location') : undefined
+            }
+          >
+            {text}
+          </a>
+        ))}
+        <a class="github" href="https://github.com/sortforge">
+          GitHub
+        </a>
+      </nav>
+    </header>
+    <main id="main">
+      <slot />
+    </main>
+    <footer class="shell">
+      <a href="/">SortForge</a>
+      <a href="/about/">Contact</a>
+      <a href="https://github.com/sortforge/sortforge.github.io">Website source</a>
+    </footer>
+  </body>
+</html>

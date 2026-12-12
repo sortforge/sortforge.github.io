@@ -1,0 +1,273 @@
+---
+import { readFileSync } from 'node:fs'
+const pairs = JSON.parse(readFileSync('public/networks/Sort_256_3639_41.json', 'utf8')).nw
+const captions = [
+  ['Input', 'A permutation of 0 through 255. Color indicates the high two bits of each value.'],
+  ['Column sorts', 'Sixteen independent 60-comparator sorts, one per column.'],
+  ['Row sorts', 'The row sorts preserve the order within each column.'],
+  [
+    'Binary projection',
+    'Values below the cutoff are zeros, shown in yellow. The remaining values are ones.',
+  ],
+  [
+    'Parity classes',
+    'Each quadrant contains one position from every 2 × 2 tile. The counts below the array are a, b, c and d.',
+  ],
+  [
+    'Four sorted lists',
+    'The 221-comparator mergers preserve the four counts. These counts now determine the input to the final merge.',
+  ],
+  ['Output', 'After 835 more comparisons the zeros form a single prefix in wire order.'],
+]
+---
+
+<div class="passage">
+  <script type="application/json" id="board-pairs" set:html={JSON.stringify(pairs)} />
+  <figure>
+    <div class="board">
+      <svg
+        viewBox="-4 -4 578 578"
+        role="img"
+        aria-label="The same 256 numbers moving through the five stages of the record sorting circuit"
+      >
+        {Array.from({ length: 256 }, (_, i) => (
+          <g>
+            <rect x="1" y="1" width="31" height="31" />
+            <text x="16.5" y="22" text-anchor="middle">
+              {i}
+            </text>
+          </g>
+        ))}
+      </svg>
+      <div class="totals">
+        {['#ffdb55', '#ff9a32', '#ff633e', '#f13e2f'].map((c) => (
+          <span style={'color:' + c}></span>
+        ))}
+      </div>
+    </div>
+    <div class="read">
+      <button class="step-back" aria-label="Previous board"></button>
+      <output></output>
+      <button class="step-forward" aria-label="Next board"></button>
+    </div>
+    <label>
+      Cutoff <input type="range" min="0" max="256" value="116" />
+      <strong>116</strong>
+    </label>
+  </figure>
+  <div class="steps">
+    {captions.map(([title, text], i) => (
+      <section>
+        <button type="button" aria-pressed={i === 0}>
+          <span>0{i + 1}</span>
+          {title}
+        </button>
+        <p>{text}</p>
+      </section>
+    ))}
+  </div>
+</div>
+<script>
+  import { boardStates, wire } from '../lib/board.js'
+  const root = document.querySelector<HTMLElement>('.passage')!
+  const input = Array.from({ length: 256 }, (_, i) => i)
+  let seed = 819
+  for (let i = 255; i > 0; i--) {
+    seed = (seed * 16807) % 2147483647
+    const j = seed % (i + 1)
+    ;[input[i], input[j]] = [input[j], input[i]]
+  }
+  const boards = boardStates(JSON.parse(root.querySelector('#board-pairs')!.textContent!), input)
+  const steps = [...root.querySelectorAll('section')],
+    cells = [...root.querySelectorAll<SVGGElement>('svg g')]
+  const totals = [...root.querySelectorAll<HTMLElement>('.totals span')]
+  const [prev, next] = root.querySelectorAll('button')
+  const range = root.querySelector('input')!
+  let active = -1
+  function show(i: number) {
+    active = i
+    const frame = boards[[0, 1, 2, 2, 2, 3, 4][i]]
+    const counts = [0, 0, 0, 0],
+      split = i === 4 || i === 5
+    for (let r = 0; r < 16; r++)
+      for (let c = 0; c < 16; c++) {
+        const k = i === 6 ? r * 16 + c : wire(r, c),
+          v = frame[k],
+          cell = cells[v]
+        const q = 2 * (r % 2) + (c % 2)
+        if (v < +range.value) counts[q]++
+        const x = split ? (c >> 1) * 34 + (c % 2) * 298 : c * 35.8
+        const y = split ? (r >> 1) * 34 + (r % 2) * 298 : r * 35.8
+        cell.style.transform = 'translate(' + x + 'px,' + y + 'px)'
+        cell.style.fill =
+          i < 3
+            ? ['#f13e2f', '#ff633e', '#ff9a32', '#ffdb55', '#fff2d7'][v >> 6]
+            : v >= +range.value
+              ? '#34374c'
+              : split
+                ? ['#ffdb55', '#ff9a32', '#ff633e', '#f13e2f'][q]
+                : '#ffdb55'
+      }
+    totals.forEach((s, j) => (s.textContent = String(counts[j])))
+    root.classList.toggle('bits', i >= 3)
+    root.classList.toggle('split', split)
+    steps.forEach((s, j) =>
+      s.querySelector('button')!.setAttribute('aria-pressed', String(j === i)),
+    )
+    prev.disabled = i === 0
+    next.disabled = i === 6
+    root.querySelector('output')!.textContent =
+      [0, 960, 1920, 1920, 1920, 2804, 3639][i].toLocaleString('en-US') + ' comparisons'
+    root.querySelector('strong')!.textContent = range.value
+  }
+  steps.forEach((section, i) => (section.querySelector('button')!.onclick = () => show(i)))
+  prev.onclick = () => show(active - 1)
+  next.onclick = () => show(active + 1)
+  range.oninput = () => show(active)
+  show(0)
+</script>
+<style>
+  .passage {
+    display: grid;
+    grid-template-columns: 54% 41%;
+    gap: 5%;
+    position: relative;
+    margin: 42px auto;
+    align-items: center;
+  }
+  figure {
+    margin: 0;
+    background: var(--paper);
+    font: 500 14px var(--mono);
+    z-index: 1;
+  }
+  .board {
+    background: var(--ink);
+    padding: 3%;
+    position: relative;
+  }
+  svg {
+    width: 100%;
+    margin: auto;
+    display: block;
+  }
+  svg g {
+    transition:
+      transform 0.65s cubic-bezier(0.27, 0.63, 0.17, 1),
+      fill 0.3s;
+  }
+  svg rect {
+    transition: rx 0.4s;
+  }
+  svg text {
+    font: 500 15px var(--mono);
+    fill: var(--ink);
+  }
+  .bits text {
+    display: none;
+  }
+  .bits rect {
+    rx: 16px;
+  }
+  .totals {
+    position: absolute;
+    inset: auto 0 0;
+    display: flex;
+    justify-content: space-around;
+    visibility: hidden;
+    background: var(--ink);
+    transform: translateY(75%);
+    padding: 2px 0;
+  }
+  .split .totals {
+    visibility: visible;
+  }
+  .read,
+  label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .read {
+    margin-top: 22px;
+  }
+  label {
+    visibility: hidden;
+    padding-bottom: 8px;
+  }
+  .bits label {
+    visibility: visible;
+  }
+  input {
+    flex: 1;
+    accent-color: var(--red);
+  }
+  button {
+    padding: 5px 15px;
+    border: none;
+    background: none;
+    font-size: 23px;
+  }
+  button:disabled {
+    opacity: 0.3;
+  }
+
+  .steps {
+    font: 400 16px/1.45 var(--sans);
+  }
+  section {
+    border-top: 1px solid var(--rule);
+  }
+  section button {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    text-align: left;
+    gap: 14px;
+    font: 550 19px var(--sans);
+    letter-spacing: -0.02em;
+    padding: 12px 0;
+  }
+  section button span {
+    font: 400 13px var(--mono);
+  }
+  section button:hover,
+  section button[aria-pressed='true'] {
+    color: #a52a18;
+  }
+  section p {
+    padding: 0 0 16px 30px;
+  }
+  section button[aria-pressed='false'] + p {
+    display: none;
+  }
+  @media (max-width: 760px) {
+    .passage {
+      display: block;
+      max-width: 500px;
+    }
+    .board {
+      padding: 6px;
+    }
+    .read {
+      margin-top: 16px;
+    }
+    button {
+      padding-block: 3px;
+    }
+    label {
+      padding-bottom: 4px;
+    }
+    section:has(button[aria-pressed='false']) {
+      display: none;
+    }
+    section button {
+      padding: 10px 0 5px;
+    }
+    section p {
+      padding-left: 0;
+      min-height: 5.8em;
+    }
+  }
+</style>

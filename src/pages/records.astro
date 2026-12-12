@@ -1,0 +1,35 @@
+---
+import Page from '../layouts/Page.astro'
+import Records from '../components/Records.astro'
+---
+
+<Page
+  title="Network records"
+  section="Records"
+  description="Size, depth, comparator lists and verification methods for sorting and median networks in the SortForge archive."
+>
+  <div class="shell archive">
+    <h1>Network records</h1>
+    <p>
+      The archive contains 34 sorting networks and 34 median networks. Size counts comparators and
+      depth counts parallel layers. Each entry gives an upper bound. Optimality remains open for
+      many sizes.
+    </p>
+    <Records />
+  </div>
+</Page>
+<style>
+  .archive {
+    max-width: 1120px;
+  }
+  h1 {
+    font-size: clamp(38px, 4.2vw, 58px);
+    margin: clamp(32px, 4vw, 60px) 0 18px;
+  }
+  .archive > p {
+    font: 400 clamp(18px, 1.42vw, 20px)/1.5 var(--serif);
+    max-width: 72ch;
+    margin-bottom: 34px;
+    text-wrap: pretty;
+  }
+</style>

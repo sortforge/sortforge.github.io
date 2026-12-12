@@ -1,0 +1,16 @@
+node_modules/
+dist/
+.astro/
+.env*
+.DS_Store
+offline/
+*.log
+__pycache__/
+
+public/experiment/*
+!public/experiment/bench.c
+!public/experiment/kernel.txt
+!public/experiment/merger.py
+!public/experiment/results.csv
+!public/experiment/run.py
+!public/experiment/trace.json

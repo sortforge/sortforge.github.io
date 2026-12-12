@@ -1,0 +1,77 @@
+---
+import Page from '../layouts/Page.astro'
+---
+
+<Page
+  title="About"
+  section="About"
+  description="SortForge is Anton Totomanov’s independent research project on comparator networks."
+>
+  <div class="shell about">
+    <h1>About SortForge</h1>
+    <div>
+      <p>
+        SortForge is <a href="https://orcid.org/0009-0006-9055-602X">Anton Totomanov</a>’s
+        independent research project on comparator networks.
+      </p>
+      <p>
+        The work concerns the minimum size and depth of sorting and selection networks, the
+        construction of small mergers, and the implementation of data-oblivious algorithms on SIMD
+        processors.
+      </p>
+      <p>
+        <a href="https://github.com/sortforge/sortforge">sortforge</a> contains the search programs,
+        circuit files, papers and proofs. <a href="https://github.com/sortforge/ttsort">ttsort</a>{' '}
+        is the C and Rust library. The projects have separate release histories.
+      </p>
+      <h2>Correspondence</h2>
+      <p>
+        For a correction to a <a href="/research/">paper</a> or a new construction, contact{' '}
+        <a href="mailto:totomanov@protonmail.com">totomanov@protonmail.com</a>. For security reports
+        concerning ttsort, use the library’s{' '}
+        <a href="https://github.com/sortforge/ttsort/security/policy">private reporting channel</a>.
+      </p>
+    </div>
+  </div>
+</Page>
+<style>
+  .about {
+    display: grid;
+    grid-template-columns: 28% 1fr;
+    gap: 7%;
+    max-width: 1020px;
+    padding-block: clamp(36px, 6vw, 88px);
+  }
+  h1 {
+    font-size: clamp(36px, 3.8vw, 55px);
+  }
+  h2 {
+    font-size: 26px;
+    margin: 40px 0 16px;
+  }
+  p {
+    font: 400 clamp(18px, 1.55vw, 22px)/1.52 var(--serif);
+    letter-spacing: -0.01em;
+  }
+  p + p {
+    margin-top: 1em;
+  }
+  a {
+    overflow-wrap: anywhere;
+    text-decoration: underline;
+    text-decoration-color: #c8735f;
+    text-underline-offset: 4px;
+    text-decoration-thickness: 1px;
+  }
+  a:hover {
+    color: #aa2419;
+  }
+  @media (max-width: 740px) {
+    .about {
+      display: block;
+    }
+    h1 {
+      margin-bottom: 26px;
+    }
+  }
+</style>

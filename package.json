@@ -1,0 +1,48 @@
+{
+  "name": "sortforge-site",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "test": "node --test tests/*.test.mjs",
+    "offline": "astro build && node scripts/offline.mjs",
+    "records": "node scripts/import-records.mjs",
+    "bench": "node scripts/import-bench.mjs",
+    "check": "astro check",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "verify": "npm run format:check && npm run check && npm test && npm run build && node scripts/check-site.mjs"
+  },
+  "dependencies": {
+    "@astrojs/mdx": "^8.2.0",
+    "@fontsource-variable/dm-sans": "^5.2.0",
+    "@fontsource-variable/source-serif-4": "^5.2.0",
+    "@fontsource/ibm-plex-mono": "^5.2.0",
+    "astro": "^7.5.1"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@types/node": "^24.19.5",
+    "esbuild": "^0.28.2",
+    "prettier": "^3.10.2",
+    "prettier-plugin-astro": "^1.1.2",
+    "typescript": "^5.9.3"
+  },
+  "overrides": {
+    "svgo": {
+      "css-what": "^8.1.0"
+    },
+    "css-select": {
+      "css-what": "^8.1.0"
+    }
+  },
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "description": "SortForge research, software, and interactive essays",
+  "homepage": "https://sortforge.github.io/",
+  "repository": "https://github.com/sortforge/sortforge.github.io.git",
+  "license": "MIT"
+}

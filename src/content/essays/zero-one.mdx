@@ -1,0 +1,63 @@
+---
+title: Why testing zeros and ones is enough
+description: A four-wire sorting network can be checked in sixteen tries. That includes the cases where the numbers are negative, fractions or a million digits long.
+category: Sorting networks
+format: Explorations
+revision: "2026-12-12"
+artwork: bits
+order: 1
+---
+
+import Sorter from '../../components/Sorter.astro'
+
+Here’s a bug. Give a sorting machine **19, 4, 23, 7** and it returns **4, 19, 7, 23**.
+
+The smallest and largest numbers made it to the right places. The two in the middle are backwards.
+
+Now forget the numbers. Just ask of each one, *is it at least ten?*
+
+The answer comes back **no, yes, no, yes**. The mistake is still there.
+
+## The missing comparison
+
+This machine has four wires. Numbers travel from left to right. At each vertical bar, the smaller of two numbers takes the upper wire and the larger takes the lower one. That bar is a *comparator*.
+
+The first two bars sort the top and bottom pairs separately. The smallest number has to be one of the two winners, so the third bar compares them. The fourth compares the two losers to find the biggest. All that’s left is to settle the middle pair.
+
+Run the sixteen tests below. Then disconnect that last bar to reproduce the bug.
+
+<Sorter />
+
+In the broken machine, 19 gets a 1 and 7 gets a 0. Move the cutoff above 19 and they both get a 0. You’ve lost sight of the mistake, though it’s still there in the numbers.
+
+Any cutoff above 7 and at most 19 will catch it. Even if the offending pair were 7.00001 and 7, a cutoff of 7.00001 would do.
+
+Every unsorted list has two neighbors in the wrong order. So there’s always a yes-or-no question that reveals the error.
+
+## What if you ask the question first?
+
+So far the machine has been sorting ordinary numbers. The zeros and ones appeared only after it finished. To use them as a test, they have to go in at the *beginning*.
+
+Consider a single working bar and the same two numbers, 19 and 7.
+
+Compare them first. Out come 7 and 19. Ask which ones are at least ten and you get **0, 1**.
+
+Ask first instead. Now **1, 0** goes into the bar. Out comes **0, 1** again.
+
+There’s very little that could have happened here. If both numbers are on the same side of ten, the bits are identical. If the numbers straddle ten, the smaller one gets the zero. Either way, you can ask the question before the comparison or after it.
+
+And if you can move the question back through one bar, you can move it back through every bar, all the way to the input.
+
+That gives a test for the original bug. Replace **19, 4, 23, 7** with **1, 0, 1, 0**. The broken machine produces **0, 1, 0, 1**, exactly the error you saw at the beginning.
+
+## Sixteen tests
+
+Suppose the working machine passed every binary test and still got some list of numbers wrong. Pick a pair of neighbors it got backwards. Use the larger one as the cutoff. You’ve just found a binary test it must have failed.
+
+That contradiction is the **zero–one principle**. Four wires give two choices each, so all it takes to check this machine is 2 × 2 × 2 × 2 tests.
+
+The catch is that every extra wire doubles the count. At 256 wires, even a trillion tests a second would take more than 10⁵⁷ years.
+
+There’s one more thing worth noticing about bits. If a sorted list contains 23 zeros, you can fill in its first 23 places without seeing it. Everything else is a one. A whole sorted list fits in a single count.
+
+That observation lets [a much larger sorting network](/essays/twelve-fewer/) get by with just four counts near the end. As for [these five comparisons](https://github.com/sortforge/sortforge/blob/main/data/optimal_sort/Sort_4_5_3.json), a short [argument with four cards](/essays/lower-bound/) shows why you can’t drop any of them.

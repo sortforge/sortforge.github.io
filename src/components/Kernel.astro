@@ -1,0 +1,278 @@
+---
+import { readFileSync } from 'node:fs'
+const ops = JSON.parse(readFileSync('public/experiment/trace.json', 'utf8'))
+---
+
+<figure class="lab kernel">
+  <script type="application/json" id="operations" set:html={JSON.stringify(ops)} />
+  <div class="grid">
+    <svg
+      viewBox="0 0 640 640"
+      role="group"
+      aria-label="16 registers each holding 16 integers. Tap any number to follow it."
+      tabindex="0"
+    >
+      {Array.from({ length: 256 }, (_, i) => (
+        <g data-num={i}>
+          <rect x="1" y="1" width="38" height="38" />
+          <text x="20" y="26" text-anchor="middle">
+            {i}
+          </text>
+        </g>
+      ))}
+    </svg>
+    <div class="notes">
+      <div class="eyebrow">
+        AVX-512 <i></i> int32
+      </div>
+      <h3>
+        Follow <input type="number" min="0" max="255" value="53" aria-label="Value to follow" />
+      </h3>
+      <output></output>
+      <div class="jumps">
+        {['Load', 'Compare', 'Columns sorted', 'First shuffle', 'Finish'].map((label, i) => (
+          <button data-jump={[0, 1, 60, 61, 396][i]}>{label}</button>
+        ))}
+      </div>
+      <div class="detail">
+        <strong></strong>
+        <p></p>
+      </div>
+    </div>
+  </div>
+  <div class="scrub">
+    <button class="lab-btn">Play</button>
+    <button class="step-back" aria-label="Previous operation"></button>
+    <input type="range" min="0" max="396" value="0" aria-label="Kernel operation" />
+    <button class="step-forward" aria-label="Next operation"></button>
+    <span></span>
+  </div>
+  <figcaption>
+    Trace of the 256-element kernel. The outline tracks the selected key. Each step corresponds to
+    one source operation, which can compile to several instructions.
+  </figcaption>
+</figure>
+<script>
+  import { replay } from '../lib/kernel.js'
+  const root = document.querySelector<HTMLElement>('.kernel')!
+  const ops = JSON.parse(root.querySelector('#operations')!.textContent!)
+  const numbers = Array.from({ length: 256 }, (_, i) => (i * 139 + 53) % 256)
+  const frames = replay(numbers, ops)
+  const svg = root.querySelector('svg')!
+  svg.onkeydown = (e) => {
+    if (['ArrowLeft', 'ArrowRight'].includes(e.key)) {
+      e.preventDefault()
+      jump(pos + (e.key === 'ArrowLeft' ? -1 : 1))
+    }
+  }
+  const cells = [...svg.querySelectorAll<SVGGElement>('g')]
+  const slider = root.querySelector<HTMLInputElement>('[type=range]')!,
+    track = root.querySelector<HTMLInputElement>('[type=number]')!
+  const [play, prev, next] = root.querySelectorAll<HTMLButtonElement>('.scrub button')
+  const picks = [...root.querySelectorAll<HTMLButtonElement>('[data-jump]')]
+  let pos = 0,
+    timer = 0
+  function render(t: number) {
+    pos = Math.max(0, Math.min(ops.length, t))
+    slider.value = String(pos)
+    const [kind, a, b] = ops[pos - 1] || [],
+      values = frames[pos]
+    const index = values.indexOf(+track.value)
+    root.querySelector('output')!.textContent =
+      index < 0 ? 'Choose 0 to 255' : 'Register v' + (index >> 4) + ' · lane ' + (index % 16)
+    values.forEach((v: number, i: number) => {
+      const g = cells[v],
+        active = i >> 4 === a || i >> 4 === b
+      g.style.transform = 'translate(' + (i % 16) * 40 + 'px,' + (i >> 4) * 40 + 'px)'
+      g.classList.toggle('tracked', i === index)
+      g.classList.toggle('dim', pos > 0 && pos < 396 && !active && i !== index)
+    })
+    root.querySelector('strong')!.textContent =
+      pos === 0
+        ? '16 loads'
+        : (kind === 'minmax'
+            ? 'Min / max'
+            : kind.startsWith('reverse')
+              ? 'Reverse ' + kind.slice(7)
+              : 'Split ' + kind) +
+          ' · v' +
+          a +
+          (b == null ? '' : ' + v' + b)
+    root.querySelector('.detail p')!.textContent =
+      pos === 396
+        ? 'All 256 keys are in order across consecutive registers.'
+        : pos === 60
+          ? 'Each column is sorted independently.'
+          : !pos
+            ? 'Sixteen signed 32-bit keys per register.'
+            : kind === 'minmax'
+              ? 'The smaller of each pair lands in v' + a + '. The larger lands in v' + b + '.'
+              : (
+                  {
+                    EO: 'Separate even and odd lanes within each four-lane block.',
+                    Q128: 'Separate alternating groups of four lanes.',
+                    U64: 'Interleave pairs of lanes from the two rows.',
+                    H256: 'Collect the low halves together and the high halves together.',
+                  } as any
+                )[kind] || 'Reverse each group of ' + kind.slice(7) + ' neighbors in the row.'
+    root.querySelector('.scrub span')!.textContent = pos + ' / ' + ops.length
+    picks.forEach((p) => p.setAttribute('aria-pressed', String(Number(p.dataset.jump) === pos)))
+    prev.disabled = !pos
+    next.disabled = pos === ops.length
+    if (next.disabled) stop()
+  }
+  function stop() {
+    clearInterval(timer)
+    timer = 0
+    play.textContent = pos === 396 ? 'Replay' : 'Play'
+  }
+  function jump(n: number) {
+    render(n)
+    stop()
+  }
+  picks.forEach((p) => (p.onclick = () => jump(+p.dataset.jump!)))
+  cells.forEach((cell, i) => {
+    cell.style.fill = ['#f13e2f', '#ff633e', '#ff9136', '#ffdb55', '#fff2d7'][Math.floor(i / 52)]
+    cell.onclick = () => {
+      track.value = String(i)
+      render(pos)
+    }
+  })
+  slider.oninput = () => jump(+slider.value)
+  track.oninput = () => render(pos)
+  prev.onclick = () => jump(pos - 1)
+  next.onclick = () => jump(pos + 1)
+  play.onclick = () => {
+    if (timer) return stop()
+    if (pos === 396) render(0)
+    play.textContent = 'Pause'
+    timer = window.setInterval(() => render(pos + 1), 90)
+  }
+  render(0)
+</script>
+<style>
+  .grid {
+    display: grid;
+    grid-template-columns: 1.75fr 1fr;
+    gap: 4%;
+    align-items: center;
+  }
+  svg {
+    width: 100%;
+    background: var(--ink);
+    padding: 2%;
+  }
+  g {
+    cursor: pointer;
+    transition: transform 85ms linear;
+  }
+  g.dim {
+    opacity: 0.55;
+  }
+  g:hover rect,
+  .tracked rect {
+    stroke: white;
+    stroke-width: 4;
+    fill: var(--ink);
+  }
+  text {
+    font: 500 17px var(--mono);
+    fill: var(--ink);
+  }
+  .tracked text,
+  g:hover text {
+    fill: white;
+  }
+  h3 {
+    font-size: clamp(24px, 3vw, 40px);
+    margin: 18px 0 8px;
+  }
+  [type='number'] {
+    background: none;
+    border: 0;
+    border-bottom: 1px solid;
+    width: 2.6em;
+  }
+  output,
+  .scrub span,
+  strong {
+    font: 500 14px var(--mono);
+  }
+  .jumps,
+  .scrub {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .jumps {
+    margin: 28px 0;
+  }
+  button:not(.lab-btn) {
+    background: transparent;
+    padding: 9px 12px;
+    border: 1px solid var(--rule);
+  }
+  button:hover,
+  button[aria-pressed='true']:not(.lab-btn) {
+    background: var(--yellow);
+  }
+  .detail {
+    min-height: 120px;
+  }
+  .detail p {
+    margin-top: 8px;
+  }
+  .scrub {
+    margin: 16px 0;
+  }
+  .scrub input {
+    flex: 1;
+    min-width: 40px;
+    accent-color: var(--red);
+  }
+  .scrub .lab-btn {
+    width: 86px;
+    padding-inline: 0;
+  }
+  @media (max-width: 720px) {
+    .grid {
+      display: block;
+    }
+    .notes {
+      margin-top: 12px;
+    }
+    .eyebrow {
+      display: none;
+    }
+    h3,
+    output {
+      display: inline;
+      font-size: 16px;
+      margin-right: 8px;
+    }
+    .jumps {
+      margin: 10px 0;
+      gap: 4px;
+    }
+    .jumps button {
+      padding: 7px;
+      font-size: 13px;
+    }
+    .detail {
+      min-height: 82px;
+    }
+    .scrub {
+      gap: 4px;
+    }
+    .scrub span {
+      font-size: 11px;
+    }
+    .scrub .lab-btn {
+      width: 60px;
+    }
+    .scrub button:not(.lab-btn) {
+      padding-inline: 7px;
+    }
+  }
+</style>

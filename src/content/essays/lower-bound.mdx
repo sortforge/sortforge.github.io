@@ -1,0 +1,164 @@
+---
+title: Four moves won’t sort four cards
+description: It takes a few lines to prove that four cards need five comparisons. For a larger deck the same argument misses something important.
+category: Lower bounds
+format: Explorations
+revision: "2026-12-12"
+artwork: arches
+order: 4
+---
+
+import Orders from '../../components/Orders.astro'
+import Coins from '../../components/Coins.astro'
+import Potential from '../../components/Potential.astro'
+import FirstBit from '../../components/FirstBit.astro'
+import Butterfly from '../../components/Butterfly.astro'
+
+Lay four cards face down. They’re numbered 1 to 4, shuffled in some unknown order. You can point to any pair and ask a friend to put the smaller card on the left and the larger on the right. You never get to see either face.
+
+Can you get the cards in order in four moves?
+
+It’s easy to spend a while trying different pairs. There’s a much shorter way to settle it, and it rules out every plan you could possibly try.
+
+## Count the decks left on the table
+
+Suppose you point to the first two cards. Both **2 1 4 3** and **1 2 4 3** will turn into **1 2 4 3**. After that move, there’s no way to tell which one you started with.
+
+Could a third deck have turned into the same one? The last two cards haven’t moved. The first two were either in order or backwards. Those are the only possibilities.
+
+So a move can at best halve the number of possible decks. Start with all 24 arrangements and watch how many survive each move.
+
+<Orders />
+
+After one comparison there must be at least twelve orders left. After two, at least six. After three, at least three. Even if two of those three collapse into one, the third has to go somewhere. **At least two orders remain.** Only one of them can be sorted.
+
+The fifth move in the picture finishes the job. That pins down the answer exactly. A working plan gives an upper bound of five. Counting gives a *lower bound* of five. They happen to agree.
+
+## Why the third move falls short
+
+With eight cards the argument falls short. There are 40,320 possible orders. Fifteen halvings still leave more than one, so sixteen comparisons are necessary. But the [smallest eight-input sorting network](https://bertdobbelaere.github.io/sorting_networks.html#N8L19D6) takes **nineteen**.
+
+The reason is already visible in the four-card example. Look at move three. Six orders went in and four came out. Why did the count stop at four?
+
+Take the deck **1 2 3 4**. The third move compares positions one and three. The only other deck that could turn into this one is **3 2 1 4**. But that deck disappeared on the very first move, when you put the first two cards in order.
+
+An earlier comparison can make a later one less useful. To improve the lower bound, you need a measure of that loss that works for *any* choice of pairs.
+
+## Two fair coins that usually agree
+
+Write the plan down in advance. You can do that because the cards stay face down. The written plan is a **sorting network**. Each pair of positions is a *comparator*, also called a gate.
+
+Now replace each card with a bit, zero or one. Count how often two different bits meet at a gate. The paper calls this a *collision*. Even 0 followed by 1 counts, although neither bit moves.
+
+The figure shows eight equally likely outcomes for a pair of bits. Read down the columns. How often is the smaller bit a one?
+
+<Coins />
+
+With independent coins, each input has four ones in eight rows. The smaller output is a one only when *both* inputs are ones. That happens twice. The other output gets six ones.
+
+Switch to paired coins. Each coin is still fair, but the two agree six times out of eight. After the comparison the columns contain three ones and five ones. They’re closer to the original four and four.
+
+Here’s the freedom the face-down rule gives you. Read the plan before you deal. When two untouched wires are due to meet each other, give them a pair of coins that tend to agree. When a new wire first meets a used one, give it an independent fair coin.
+
+You can be as unfriendly a dealer as you like. A sorting network has to work on every deal.
+
+## Why make collisions rarer?
+
+This choice looks backwards. The goal is to prove that a lot of collisions are unavoidable. Pairing the coins has just cut the chance of a collision on the first move in half.
+
+What matters is how much work that first move leaves for later. Run the coin experiment many times and watch one wire. At the start, it carries a one half the time. At the end, a wire near the left almost always carries zero and one near the right almost always carries one. Only the wires near the middle are still hard to predict.
+
+Give each wire a score for how unpredictable it is. The technical name for this score is a *potential*. An untouched wire starts with 1.270894 points. Once a wire has been used, its score comes from this curve.
+
+<Potential />
+
+The curve has one job. **At every gate, the drop in the two scores added together must be no greater than the probability of a collision.**
+
+Try the paired case. Two untouched wires start with about 2.542 points between them. The outputs have chances of 37.5% and 62.5% of being one. Move the slider to either value. Each scores about 1.200, so the pair has lost about 0.143. The chance of a collision was 0.25. The rule holds.
+
+Try the same starting score with independent coins. Each output scores only about 1.008, at 25% and 75%. The drop would be **0.526**. The chance of a collision is only 0.5. The rule fails on the first move.
+
+Pairing the coins lets an untouched wire start with more points. By the time the list is sorted, almost all those points have to go somewhere.
+
+## Adding up the losses
+
+Write down the total score before and after each move. Add up the drops. Every intermediate total appears twice, once with a plus sign and once with a minus. All that survives is the starting score minus the final score.
+
+Two details take some care. The rule has to hold even when both wires have been used many times. And the wires near the middle of the sorted list still have some score left.
+
+<details>
+<summary>Why the rule survives later comparisons</summary>
+
+If one new wire meets a used wire, the new bit is an independent fair coin. If the used bit has probability *p* of being one, the output probabilities are *p/2* and *(1 + p)/2*. The chance of a collision is exactly one half. Checking this case puts a particularly tight limit on the starting score when *p* is one half.
+
+For two used wires, changing any input bit from zero to one can never turn a later one into a zero. Both minimum and maximum preserve that property. An inequality called FKG then tells us that, for these paired coins, two wires with probabilities *p* and *q* are both one at least as often as *pq*.
+
+The probability of two ones also can’t exceed the smaller of *p* and *q*. The shape of the curve makes it sufficient to check the two ends of this interval. At one end the comparison doesn’t change the pair of scores. At the other, the paper checks a polynomial inequality over the full range of *p* and *q*.
+
+The curve consists of 68 joined cubic pieces. The [certificate and verifier](https://github.com/sortforge/sortforge/tree/main/paper/anc) check the inequalities with exact fractions. The drawing above uses rounded numbers.
+
+</details>
+
+<details>
+<summary>How many wires are still hard to predict?</summary>
+
+Run the machine twice. Suppose one sorted output has 50 ones and the other has 53. They must disagree in exactly three places, all at the boundary between zeros and ones.
+
+In general the number of disagreements is the difference between the two runs’ counts of ones, taken in absolute value. Because the coins are tossed in independent blocks of at most two, the typical size of that difference grows only as the square root of the number of wires.
+
+That controls the score too. If a wire carries a one with probability *p*, two runs disagree on it with probability *2p(1 − p)*. The curve never rises above eight times that probability. On *n* wires this bounds the total final score by *4√(3n)*.
+
+</details>
+
+Each of the *n* wires started with 1.270894 points. At most 4√(3*n*) points remain. The difference gives a lower bound on the average number of collisions when sorting one bit per wire.
+
+That’s only proportional to the number of cards. The old counting argument already does better on a large deck. But a card has room on it for more than one bit.
+
+## Which digit decided the comparison?
+
+Compare **1010** with **1001**. The first two digits tie. The third digit decides the contest. They differ in the last digit too, but by then it’s too late.
+
+<FirstBit />
+
+Assign each comparison to the **first digit where the numbers differ**. Identical numbers get no charge. Whatever happens, one comparator can be charged at most once.
+
+Now deal just the first digit of every card using the coin experiment. You already know how a comparison between a card beginning with zero and one beginning with one will go. Leave the other digits blank for a moment.
+
+Among the cards beginning with zero there’s a smaller sorting problem. The same goes for the cards beginning with one. Their routes through the network are fixed by the digits already dealt. So inside each group you can choose the paired coins all over again, this time for the second digit.
+
+Repeat for the third digit and the fourth. With 256 wires you can do this for eight digits. With 1,024 wires, ten. That’s where the logarithm comes from. Because no comparison gets counted twice, the lower bounds for the digits add up.
+
+## A lower bound for any number of wires
+
+Write *S(n)* for the smallest number of comparators that can sort *n* inputs. The [paper](/papers/sorting_lb.pdf) proves
+
+<div class="theorem">S(n) ≥ 1.270894 n log₂ n − 18n</div>
+
+Try putting in 256. The right side comes out negative. The four-card counting trick actually tells you more at that size. The subtraction is the price of rounding down the number of bits and accounting for the uncertainty left in all those smaller groups.
+
+To see what the theorem buys, divide by *n* and count comparisons per input. Each doubling adds **1.270894** to the expression. The subtraction stays at 18. At 2¹⁰⁰ inputs, for instance, the theorem requires at least 109.0894 comparisons per input. Halving the number of possible orders can’t get you to 100, since there are fewer than *nⁿ* orders.
+
+The [1995 result of Kahalé and colleagues](https://research.engineering.nyu.edu/~suel/papers/size.pdf) gave a leading coefficient of 1.12. There’s another number that makes 1.270894 particularly interesting. It’s **1.266435**, and it explains why the coins had to change.
+
+## Could a better curve have done it?
+
+Take two independent fair coins and compare them. The outputs have chances ¼ and ¾ of being one. Build an identical copy using fresh coins. Compare the two upper outputs with each other, and the two lower outputs with each other. Repeat, doubling the machine at every step. This branching pattern is called a *butterfly*.
+
+Two one-in-four chances become a one-in-sixteen chance on the upper wire. A wire that almost always carries zero rarely disagrees with its twin. Press **Run** and watch how little each new layer adds to the collision count.
+
+<Butterfly />
+
+The butterfly doesn’t even have to sort. The rule about the drop in score has to hold at every gate. After enough layers almost every wire carries a nearly predictable bit. Its score is close to zero. That means the starting score per wire can’t exceed the total expected collisions per wire in the limit, about 1.266435.
+
+This puts a ceiling on a particular *proof technique*. A different technique can still give a better bound.
+
+<details>
+<summary>How the curve is calculated</summary>
+
+For two independent bits with chance *p* of a one, the chance of disagreement is 2*p*(1 − *p*). Share it between two wires and the first layer earns *p*(1 − *p*) per wire. The children have probabilities *p*² and 2*p* − *p*². Add the average of their remaining earnings, starting from zero at depth zero. The chart repeats this calculation on 524,288 equal intervals with linear interpolation. The [paper](/papers/sorting_lb.pdf) gives the limiting argument for continuous scores that vanish at zero and one.
+
+</details>
+
+The paired experiment changes the very first move. The two outputs start at three eighths and five eighths, and an untouched wire can carry a different score from a used wire. That’s enough to get about **0.004459** points per wire past the old ceiling.
+
+Go back to the eight rows of coins. Cover either input column and both experiments look identical. Four zeros, four ones. You have to uncover the other column to see what changed.

@@ -1,0 +1,229 @@
+---
+const cells = [11, 10, 9, 8, 5, 4, 3, 2, 2, 2, 1, 1]
+---
+
+<figure class="lab domino">
+  <div class="game">
+    <svg
+      viewBox="-4 -4 368 368"
+      role="img"
+      aria-label="A staircase with a removable two-square domino outlined in red"
+    >
+      {cells.map((length, r) =>
+        Array.from({ length }, (_, c) => (
+          <rect
+            data-square={r + '-' + c}
+            x={c * 30}
+            y={r * 30}
+            width="29"
+            height="29"
+            fill={(r + c) % 2 ? '#fffbf1' : '#13162b'}
+          />
+        )),
+      )}
+      <rect data-pick rx="2" fill="none" stroke="#f13e2f" stroke-width="4" />
+    </svg>
+    <div class="tally">
+      <div class="counter">
+        <i></i>Black<strong></strong>
+      </div>
+      <div class="counter">
+        <i></i>White<strong></strong>
+      </div>
+      <div class="lead">
+        Black leads by <b>4</b>
+      </div>
+      <div class="actions">
+        <button class="lab-btn">Remove one</button>
+        <button class="peel">Play all</button>
+      </div>
+    </div>
+  </div>
+  <figcaption aria-live="polite">
+    Rim dominoes in a diagram with Δ = 4. Each removal eliminates one black and one white square.
+  </figcaption>
+</figure>
+<script>
+  const root = document.querySelector<HTMLElement>('.domino')!
+  const pieces = [...root.querySelectorAll<SVGRectElement>('[data-square]')].map((el) => {
+    const [r, c] = el.dataset.square!.split('-').map(Number)
+    return { el, r, c }
+  })
+  const start = Array.from({ length: 12 }, (_, i) => pieces.filter((p) => p.r === i).length)
+  let rows = start.slice()
+  const outline = root.querySelector('[data-pick]')!,
+    caption = root.querySelector('figcaption')!,
+    original = caption.textContent
+  const [remove, auto] = root.querySelectorAll('button')
+  let timer = 0
+  function move() {
+    for (let i = rows.length - 1; i >= 0; i--) {
+      const n = rows[i],
+        below = rows[i + 1] || 0
+      if (n - below >= 2) return { r: i, c: n - 2, w: 2, h: 1 }
+      if (n > below && rows[i - 1] === n) return { r: i - 1, c: n - 1, w: 1, h: 2 }
+    }
+  }
+  function stop() {
+    clearInterval(timer)
+    timer = 0
+    auto.textContent = 'Play all'
+  }
+  function show() {
+    const next = move()
+    let black = 0,
+      white = 0
+    pieces.forEach(({ el, r, c }) => {
+      const present = c < rows[r]
+      el.style.opacity = present ? '1' : '0'
+      if (present) {
+        if ((r + c) % 2) white++
+        else black++
+      }
+      el.classList.toggle('corner', !next && r % 2 === 1 && c % 2 === 1)
+    })
+    root.querySelectorAll('strong').forEach((el, i) => (el.textContent = String(i ? white : black)))
+    root.querySelector('b')!.textContent = String(black - white)
+    if (!next) stop()
+    auto.disabled = !next
+    remove.textContent = next ? 'Remove one' : 'Start over'
+    caption.textContent = next
+      ? original
+      : 'The 2-core for Δ = 4 has 28 squares. Six black squares, marked in orange, occupy lower-right tile corners.'
+    outline.setAttribute('visibility', next ? 'visible' : 'hidden')
+    if (next) {
+      for (const [k, v] of Object.entries({
+        x: next.c * 30,
+        y: next.r * 30,
+        width: next.w * 30 - 1,
+        height: next.h * 30 - 1,
+      }))
+        outline.setAttribute(k, String(v))
+    }
+  }
+  function take() {
+    const next = move()
+    if (next) for (let i = 0; i < next.h; i++) rows[next.r + i] -= next.w
+    else rows = start.slice()
+    show()
+  }
+  remove.onclick = () => {
+    stop()
+    take()
+  }
+  auto.onclick = () => {
+    if (timer) {
+      stop()
+      return
+    }
+    auto.textContent = 'Pause'
+    timer = window.setInterval(take, 335)
+  }
+  show()
+</script>
+<style>
+  .domino {
+    max-width: 780px;
+  }
+  .game {
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    align-items: center;
+    gap: 6%;
+    padding: clamp(20px, 4vw, 48px);
+    background: #f3e7cf;
+  }
+  svg {
+    width: 100%;
+  }
+  rect {
+    transition:
+      opacity 0.22s,
+      fill 0.3s;
+  }
+  .corner {
+    fill: var(--coral);
+  }
+  .counter,
+  .lead,
+  .actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .counter {
+    font-size: 20px;
+    letter-spacing: -0.03em;
+  }
+  i {
+    width: 18px;
+    height: 18px;
+    background: var(--ink);
+  }
+  .counter + .counter i {
+    background: var(--paper);
+    outline: 1px solid var(--rule);
+  }
+  strong,
+  b {
+    margin-left: auto;
+    font: 550 32px var(--sans);
+    letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
+  }
+  .lead {
+    border-top: 1px solid;
+    margin-top: 8px;
+    padding: 8px 0;
+    font-size: 19px;
+  }
+  .actions {
+    margin-top: 22px;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .peel {
+    background: none;
+    border: 0;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    padding: 10px 0;
+  }
+  .peel:disabled {
+    visibility: hidden;
+  }
+  @media (max-width: 640px) {
+    .game {
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+    svg {
+      max-width: 310px;
+      margin: auto;
+    }
+    .tally {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .counter {
+      gap: 7px;
+      font-size: 16px;
+    }
+    .counter i {
+      width: 12px;
+      height: 12px;
+    }
+    strong,
+    b {
+      font-size: 23px;
+      margin-left: 0;
+    }
+    .lead,
+    .actions {
+      grid-column: span 2;
+      margin: 0;
+      justify-content: center;
+    }
+  }
+</style>

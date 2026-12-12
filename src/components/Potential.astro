@@ -1,0 +1,108 @@
+---
+import { makePotential } from '../lib/sorting-proof.js'
+import knots from '../data/potential.json'
+const h = makePotential(knots)
+const curve = Array.from({ length: 301 }, (_, i) =>
+  [30 + 2 * i, 280 - 186 * h(i / 300)].join(','),
+).join(' ')
+---
+
+<figure class="potential lab" data-potential>
+  <div class="meter">
+    <div>
+      <span>Chance of a one</span>
+      <strong data-chance>50%</strong>
+    </div>
+    <div>
+      <span>Work left on this wire</span>
+      <strong data-work>{h(0.5).toFixed(4)}</strong>
+    </div>
+  </div>
+  <svg
+    viewBox="0 0 660 310"
+    role="img"
+    aria-label="Potential rises from zero to a rounded peak at fifty percent, then falls back to zero."
+  >
+    <path d={'M' + curve + 'Z'} fill="#ffdb55" />
+    <path d={'M' + curve} stroke="#13162b" stroke-width="5" fill="none" />
+    <path d="M30 280H630" stroke="currentColor" stroke-width="2" />
+    <path data-stem d="M330 280V48" stroke="currentColor" stroke-width="2" stroke-dasharray="7 6" />
+    <circle cx="330" cy="48" r="13" stroke="var(--paper)" stroke-width="4" fill="var(--red)" />
+  </svg>
+  <input
+    type="range"
+    min="0"
+    max="1000"
+    value="500"
+    step="5"
+    aria-label="Probability of a one, in thousandths"
+  />
+  <div class="legend">
+    <span>Always 0</span>
+    <span>Even odds</span>
+    <span>Always 1</span>
+  </div>
+  <figcaption>
+    Move the slider to read the curve used in the proof. A wire that has already been compared gets
+    the score shown here. An untouched wire starts a little higher, at 1.270894.
+  </figcaption>
+</figure>
+<script>
+  import knots from '../data/potential.json'
+  import { makePotential } from '../lib/sorting-proof.js'
+  const h = makePotential(knots),
+    root = document.querySelector('[data-potential]')!
+  const range = root.querySelector('input')!
+  range.oninput = () => {
+    const p = +range.value / 1000,
+      x = 30 + p * 600,
+      y = 280 - h(p) * 186
+    root.querySelector('circle')!.setAttribute('cx', String(x))
+    root.querySelector('circle')!.setAttribute('cy', String(y))
+    root.querySelector('[data-stem]')!.setAttribute('d', 'M' + x + ' 280V' + y)
+    root.querySelector('[data-work]')!.textContent = h(p).toFixed(4)
+    root.querySelector('[data-chance]')!.textContent = +range.value / 10 + '%'
+    range.setAttribute('aria-valuetext', +range.value / 10 + ' percent')
+  }
+</script>
+<style>
+  .potential {
+    max-width: 680px;
+    padding: 24px 0;
+    border-block: 1px solid var(--rule);
+  }
+  .meter,
+  .legend {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .meter {
+    letter-spacing: -0.02em;
+    font-size: clamp(14px, 2vw, 17px);
+  }
+  .meter div + div {
+    text-align: right;
+  }
+  strong {
+    display: block;
+    font: 550 clamp(26px, 4vw, 44px) var(--sans);
+    letter-spacing: -0.045em;
+    font-variant-numeric: tabular-nums;
+  }
+  svg {
+    width: 100%;
+    margin-top: 6px;
+    touch-action: pan-y;
+  }
+  input {
+    width: calc(91% + 15px);
+    margin: 0 calc(4.5% - 7.5px);
+    height: 24px;
+    cursor: pointer;
+    accent-color: var(--red);
+  }
+  .legend {
+    font: 500 clamp(11px, 1.7vw, 14px) var(--mono);
+  }
+</style>

@@ -1,0 +1,1101 @@
+---
+import { SIZE, HALF, PRESETS, analyzeYoung, buildStaircasePath } from '../lib/young-math.js'
+import {
+  GRID16,
+  GRID8,
+  QUARTERS,
+  PLOT,
+  plotX,
+  plotY,
+  buildCornerPlotGeometry,
+  cellPosition,
+  formatDelta,
+  formatBadge,
+  quarterAriaLabel,
+} from '../lib/young-plot.js'
+
+const init = analyzeYoung(PRESETS.tight8.lambda)
+const initStair16 = buildStaircasePath(init.lambda, GRID16.cell, GRID16.origin, GRID16.origin)
+const { parabolaD, forbiddenD, tightLattice } = buildCornerPlotGeometry()
+
+const initDotX = plotX(init.rhs)
+const initDotY = plotY(init.absDelta)
+const hatchId = 'young-forbid-hatch'
+const gridIndices = Array.from({ length: SIZE }, (_, i) => i)
+const halfIndices = Array.from({ length: HALF }, (_, i) => i)
+const evenTicks = halfIndices.map((i) => i * 2)
+---
+
+<figure class="young-fig" data-young-widget>
+  <div class="young-bar">
+    <div class="young-presets" role="group" aria-label="Young diagram presets">
+      {Object.values(PRESETS).map((p) => (
+        <button
+          type="button"
+          class="y-btn"
+          data-preset={p.id}
+          aria-pressed={p.id === 'tight8' ? 'true' : 'false'}
+          title={p.description}
+        >
+          {p.button}
+        </button>
+      ))}
+      <button
+        type="button"
+        class="y-btn y-btn-rand"
+        data-preset="random"
+        title="Uniform random 16 by 16 staircase (out of 601,080,390)"
+      >
+        Random
+      </button>
+    </div>
+    <button
+      type="button"
+      class="y-toggle"
+      data-notch-toggle
+      aria-pressed="false"
+      title="Outline row-pairs contributing ±1 to Δ"
+    >
+      <span class="y-toggle-dot" aria-hidden="true"></span>
+      Mark uneven pairs
+    </button>
+  </div>
+
+  <div class="young-stage">
+    <!-- Left: Interactive 16x16 Young diagram -->
+    <div class="young-main-col">
+      <div class="y-subhead">
+        <span>The staircase</span>
+        <span class="y-hint">Drag to reshape · Arrows + Space</span>
+      </div>
+      <div class="y-svg-wrap">
+        <svg
+          class="y-grid16"
+          data-grid16
+          viewBox="0 0 364 352"
+          tabindex="0"
+          role="application"
+          aria-label="Interactive 16 by 16 binary Young diagram. Drag cells to reshape the monotone staircase, or use arrow keys and Space or plus and minus."
+        >
+          <!-- Axis parity ticks -->
+          <g class="y-axes" aria-hidden="true">
+            {evenTicks.map((t) => (
+              <text x={GRID16.origin + t * GRID16.cell + 10} y="15" text-anchor="middle">
+                {t}
+              </text>
+            ))}
+            {evenTicks.map((t) => (
+              <text x="16" y={GRID16.origin + t * GRID16.cell + 14} text-anchor="end">
+                {t}
+              </text>
+            ))}
+          </g>
+
+          <!-- 16x16 cells -->
+          <g data-cells16>
+            {gridIndices.map((r) =>
+              gridIndices.map((c) => {
+                const filled = c < init.lambda[r]
+                const pKey = `${r & 1}${c & 1}`
+                const { x, y } = cellPosition(r, c, GRID16)
+                return (
+                  <g class={`y-cell p-${pKey}${filled ? ' is-zero' : ''}`} data-r={r} data-c={c}>
+                    <rect class="y-cell-bg" x={x} y={y} width={GRID16.cell} height={GRID16.cell} />
+                    {pKey === '01' && (
+                      <circle class="y-cue y-cue-dot" cx={x + 10} cy={y + 10} r="2.1" />
+                    )}
+                    {pKey === '10' && (
+                      <rect
+                        class="y-cue y-cue-dash"
+                        x={x + 7.2}
+                        y={y + 9.2}
+                        width="5.6"
+                        height="1.6"
+                      />
+                    )}
+                    {pKey === '11' && (
+                      <rect
+                        class="y-cue y-cue-frame"
+                        x={x + 1.4}
+                        y={y + 1.4}
+                        width="17.2"
+                        height="17.2"
+                      />
+                    )}
+                  </g>
+                )
+              }),
+            )}
+          </g>
+
+          <!-- Outer grid frame -->
+          <rect
+            class="y-frame"
+            x={GRID16.origin}
+            y={GRID16.origin}
+            width={SIZE * GRID16.cell}
+            height={SIZE * GRID16.cell}
+          />
+
+          <!-- Monotone staircase boundary -->
+          <path class="y-stair" data-stair16 d={initStair16} />
+
+          <!-- Show row pairs overlay (populated on demand when toggle is active) -->
+          <g class="y-notches" data-notches16></g>
+
+          <!-- Cross-hover ring -->
+          <rect
+            class="y-hover"
+            data-hover16
+            x={GRID16.origin}
+            y={GRID16.origin}
+            width={GRID16.cell}
+            height={GRID16.cell}
+            visibility="hidden"
+          />
+
+          <!-- Keyboard cursor -->
+          <rect
+            class="y-kbd"
+            data-kbd16
+            x={GRID16.origin}
+            y={GRID16.origin}
+            width={GRID16.cell}
+            height={GRID16.cell}
+          />
+        </svg>
+      </div>
+    </div>
+
+    <!-- Right: Four linked 8x8 parity quarters -->
+    <div class="young-quarters-col">
+      <div class="y-subhead">
+        <span>The four groups</span>
+        <span class="y-hint">4 × (8×8)</span>
+      </div>
+      <div class="y-qgrid">
+        {QUARTERS.map((q) => {
+          const qData = init.quarters[q.key]
+          const qStair = buildStaircasePath(qData.rows, GRID8.cell, GRID8.origin, GRID8.origin)
+          return (
+            <div class="y-quarter" data-quarter={q.key}>
+              <div class="y-qhead">
+                <span class="y-qtitle">
+                  <span class={`y-swatch sw-${q.key}`} aria-hidden="true"></span>
+                  <strong>{q.label}</strong>
+                  <span class="y-qpar">{q.parity}</span>
+                </span>
+                <span class="y-qcount">
+                  <strong data-q-count={q.key}>{qData.z}</strong>
+                  <span>/64</span>
+                </span>
+              </div>
+              <svg
+                class="y-grid8"
+                data-grid8={q.key}
+                viewBox={`0 0 ${GRID8.viewWidth} ${GRID8.viewHeight}`}
+                aria-label={quarterAriaLabel(q, qData.z)}
+              >
+                <g data-cells8={q.key}>
+                  {halfIndices.map((i) =>
+                    halfIndices.map((j) => {
+                      const filled = j < qData.rows[i]
+                      const { x, y } = cellPosition(i, j, GRID8)
+                      return (
+                        <g
+                          class={`y-cell p-${q.key}${filled ? ' is-zero' : ''}`}
+                          data-qi={i}
+                          data-qj={j}
+                        >
+                          <rect
+                            class="y-cell-bg"
+                            x={x}
+                            y={y}
+                            width={GRID8.cell}
+                            height={GRID8.cell}
+                          />
+                          {q.key === '01' && (
+                            <circle class="y-cue y-cue-dot" cx={x + 10} cy={y + 10} r="2.1" />
+                          )}
+                          {q.key === '10' && (
+                            <rect
+                              class="y-cue y-cue-dash"
+                              x={x + 7.2}
+                              y={y + 9.2}
+                              width="5.6"
+                              height="1.6"
+                            />
+                          )}
+                          {q.key === '11' && (
+                            <rect
+                              class="y-cue y-cue-frame"
+                              x={x + 1.4}
+                              y={y + 1.4}
+                              width="17.2"
+                              height="17.2"
+                            />
+                          )}
+                        </g>
+                      )
+                    }),
+                  )}
+                </g>
+                <rect
+                  class="y-frame"
+                  x={GRID8.origin}
+                  y={GRID8.origin}
+                  width={HALF * GRID8.cell}
+                  height={HALF * GRID8.cell}
+                />
+                <path class="y-stair y-stair-sm" data-stair8={q.key} d={qStair} />
+                <rect
+                  class="y-hover"
+                  data-hover8={q.key}
+                  x={GRID8.origin}
+                  y={GRID8.origin}
+                  width={GRID8.cell}
+                  height={GRID8.cell}
+                  visibility="hidden"
+                />
+              </svg>
+            </div>
+          )
+        })}
+      </div>
+    </div>
+  </div>
+
+  <!-- Live Mathematical Readout Strip -->
+  <details>
+    <summary>Inspect the bounds on the four counts</summary>
+    <div class="young-readout">
+      <div class="y-stat">
+        <span class="y-k">Total zeros</span>
+        <span class="y-v">
+          <strong data-m="total">{init.total}</strong>/256
+        </span>
+      </div>
+      <div class="y-stat">
+        <span class="y-k">z₀₀−z₀₁</span>
+        <span class="y-v">
+          <strong data-m="s00_01">{init.skews.s00_01}</strong>
+          <span class="y-cap">≤8</span>
+        </span>
+      </div>
+      <div class="y-stat">
+        <span class="y-k">z₀₀−z₁₀</span>
+        <span class="y-v">
+          <strong data-m="s00_10">{init.skews.s00_10}</strong>
+          <span class="y-cap">≤8</span>
+        </span>
+      </div>
+      <div class="y-stat">
+        <span class="y-k">z₀₁−z₁₁</span>
+        <span class="y-v">
+          <strong data-m="s01_11">{init.skews.s01_11}</strong>
+          <span class="y-cap">≤8</span>
+        </span>
+      </div>
+      <div class="y-stat">
+        <span class="y-k">z₁₀−z₁₁</span>
+        <span class="y-v">
+          <strong data-m="s10_11">{init.skews.s10_11}</strong>
+          <span class="y-cap">≤8</span>
+        </span>
+      </div>
+      <div class="y-stat y-stat-delta">
+        <span class="y-k">Excess Δ</span>
+        <span class="y-v">
+          <strong data-m="delta">{formatDelta(init.delta)}</strong>
+        </span>
+      </div>
+    </div>
+
+    <!-- Quadratic Parity-Corner Inequality + 2D Corner Plot -->
+    <div class="young-corner">
+      <div class="y-ineq">
+        <div class="y-ineq-head">
+          <span class="y-ineq-title">Van Voorhis parity-corner bound</span>
+          <span class={`y-badge${init.tight ? ' is-tight' : ''}`} data-m="badge">
+            {formatBadge(init)}
+          </span>
+        </div>
+        <div class="y-formula" aria-label="Quadratic parity corner inequality">
+          <span class="y-fpart">
+            <span class="y-fsym">|Δ|(|Δ|−1)/2</span>
+            <span class="y-feq">=</span>
+            <strong class="y-fnum" data-m="lhs">
+              {init.lhs}
+            </strong>
+          </span>
+          <span class="y-fop">≤</span>
+          <span class="y-fpart">
+            <span class="y-fsym">min(z₁₁, 64−z₀₀)</span>
+            <span class="y-feq">=</span>
+            <strong class="y-fnum" data-m="rhs">
+              {init.rhs}
+            </strong>
+          </span>
+        </div>
+        <div class="y-subvals">
+          <span>
+            z₁₁ = <strong data-m="z11">{init.z11}</strong>
+          </span>
+          <span>
+            64−z₀₀ = <strong data-m="z00Comp">{init.z00Comp}</strong>
+          </span>
+          <span>
+            notches = <strong data-m="notchCount">{init.notches.length}</strong>
+          </span>
+        </div>
+        <p class="y-note">
+          The corner rule excludes <strong>2,856</strong> of the 27,873 combinations allowed by the
+          linear bounds. That leaves 25,017 to check.
+        </p>
+      </div>
+
+      <div class="y-plot-wrap">
+        <svg
+          class="y-plot"
+          viewBox="0 0 360 154"
+          role="img"
+          aria-label="Corner polytope plot of min(z11, 64 minus z00) versus absolute Delta, showing the forbidden zone above the parabola."
+        >
+          <defs>
+            <pattern
+              id={hatchId}
+              width="6"
+              height="6"
+              patternUnits="userSpaceOnUse"
+              patternTransform="rotate(45)"
+            >
+              <rect width="6" height="6" fill="#fff2d7" />
+              <line
+                x1="0"
+                y1="0"
+                x2="0"
+                y2="6"
+                stroke="#f13e2f"
+                stroke-width="1.35"
+                stroke-opacity="0.48"
+              />
+            </pattern>
+          </defs>
+
+          <!-- Plot background -->
+          <rect x={PLOT.left} y={PLOT.top} width={PLOT.width} height={PLOT.height} fill="#fffbf1" />
+
+          <!-- Subtle grid lines -->
+          <g stroke="#13162b" stroke-opacity="0.1" stroke-width="1">
+            {[8, 16, 24, 28].map((xv) => (
+              <line x1={plotX(xv)} y1={PLOT.top} x2={plotX(xv)} y2={PLOT.bottom} />
+            ))}
+            {[2, 4, 6].map((yv) => (
+              <line x1={PLOT.left} y1={plotY(yv)} x2={PLOT.right} y2={plotY(yv)} />
+            ))}
+          </g>
+
+          <!-- Forbidden corner zone -->
+          <path d={forbiddenD} fill={`url(#${hatchId})`} />
+
+          <!-- Parabola boundary x = |Δ|(|Δ|-1)/2 -->
+          <path d={parabolaD} fill="none" stroke="#13162b" stroke-width="1.8" />
+
+          <!-- Tight integer lattice vertices -->
+          <g fill="#13162b">
+            {tightLattice.map((pt) => (
+              <circle cx={pt.cx} cy={pt.cy} r="2.1" />
+            ))}
+          </g>
+
+          <!-- Zone labels -->
+          <text class="y-zone-forbid" x={PLOT.left + 8} y={PLOT.top + 16}>
+            FORBIDDEN
+          </text>
+          <text class="y-zone-sub" x={PLOT.left + 8} y={PLOT.top + 28}>
+            −2,856 tuples
+          </text>
+          <text class="y-zone-ok" x={PLOT.right - 8} y={PLOT.bottom - 10} text-anchor="end">
+            FEASIBLE
+          </text>
+
+          <!-- Axes frame -->
+          <rect
+            x={PLOT.left}
+            y={PLOT.top}
+            width={PLOT.width}
+            height={PLOT.height}
+            fill="none"
+            stroke="#13162b"
+            stroke-width="1"
+          />
+
+          <!-- Live crosshair & point -->
+          <line
+            class="y-xhair"
+            data-plot-vx
+            x1={initDotX}
+            y1={PLOT.top}
+            x2={initDotX}
+            y2={PLOT.bottom}
+          />
+          <line
+            class="y-xhair"
+            data-plot-hx
+            x1={PLOT.left}
+            y1={initDotY}
+            x2={PLOT.right}
+            y2={initDotY}
+          />
+          <circle class="y-dot-halo" data-plot-halo cx={initDotX} cy={initDotY} r="6.5" />
+          <circle class="y-dot" data-plot-dot cx={initDotX} cy={initDotY} r="4.3" />
+
+          <!-- X ticks -->
+          <g class="y-pticks">
+            {[0, 8, 16, 24, 28, 32].map((xv) => (
+              <text x={plotX(xv)} y={PLOT.bottom + 13} text-anchor="middle">
+                {xv}
+              </text>
+            ))}
+            <text class="y-axis-lbl" x={(PLOT.left + PLOT.right) / 2} y="150" text-anchor="middle">
+              min(z₁₁, 64−z₀₀)
+            </text>
+          </g>
+
+          <!-- Y ticks -->
+          <g class="y-pticks">
+            {[0, 2, 4, 6, 8].map((yv) => (
+              <text x={PLOT.left - 7} y={plotY(yv) + 3.5} text-anchor="end">
+                {yv}
+              </text>
+            ))}
+            <text
+              class="y-axis-lbl"
+              x="11"
+              y={(PLOT.top + PLOT.bottom) / 2 + 4}
+              text-anchor="middle"
+            >
+              |Δ|
+            </text>
+          </g>
+        </svg>
+      </div>
+    </div>
+  </details>
+  <p class="y-sr" aria-live="polite" data-live></p>
+</figure>
+
+<script>
+  import { mountYoungWidgets } from '../lib/young-widget.js'
+  mountYoungWidgets()
+</script>
+
+<style>
+  summary {
+    cursor: pointer;
+    font: 550 17px var(--sans);
+    padding: 14px 0;
+    letter-spacing: -0.02em;
+  }
+  details {
+    border-block: 1px solid var(--rule);
+    margin-top: 24px;
+  }
+  .young-fig {
+    --y-paper: var(--paper, #fffbf1);
+    --y-ink: var(--ink, #13162b);
+    --y-red: var(--red, #f13e2f);
+    --y-coral: var(--coral, #ff633e);
+    --y-orange: var(--orange, #ff9a32);
+    --y-yellow: var(--yellow, #ffdb55);
+    --y-cream: var(--cream, #fff2d7);
+    --y-muted: var(--muted, #555564);
+    --y-rule: var(--rule, #13162b45);
+    --y-mono: var(--mono, 'IBM Plex Mono', monospace);
+    --y-sans: var(--sans, 'DM Sans Variable', sans-serif);
+
+    max-width: 940px;
+    width: 100%;
+    margin: 0 auto;
+    color: var(--y-ink);
+    font-family: var(--y-sans);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Top controls bar */
+  .young-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 14px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--y-ink);
+  }
+
+  .young-presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .y-btn,
+  .y-toggle {
+    appearance: none;
+    background: var(--y-paper);
+    color: var(--y-ink);
+    border: 1px solid var(--y-ink);
+    padding: 8px 12px;
+    font: 550 15px/1.3 var(--y-sans);
+    letter-spacing: 0.01em;
+    cursor: pointer;
+    transition:
+      background 120ms,
+      color 120ms;
+  }
+
+  .y-btn:hover,
+  .y-toggle:hover {
+    background: var(--y-cream);
+  }
+
+  .y-btn[aria-pressed='true'] {
+    background: var(--y-ink);
+    color: var(--y-paper);
+  }
+
+  .y-btn-rand {
+    border-style: dashed;
+  }
+
+  .y-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .y-toggle-dot {
+    width: 8px;
+    height: 8px;
+    border: 1.5px solid var(--y-ink);
+    background: transparent;
+  }
+
+  .y-toggle[aria-pressed='true'] .y-toggle-dot {
+    background: var(--y-red);
+    border-color: var(--y-red);
+  }
+
+  /* Main visual stage */
+  .young-stage {
+    display: grid;
+    grid-template-columns: minmax(0, 1.06fr) minmax(0, 1fr);
+    gap: 28px;
+    padding-block: 18px 20px;
+    align-items: start;
+  }
+
+  .y-subhead {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+    font: 500 11.5px/1.3 var(--y-mono);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  .y-hint {
+    color: var(--y-muted);
+    letter-spacing: 0.02em;
+    text-transform: none;
+    font-size: 11px;
+  }
+
+  .y-svg-wrap {
+    width: 100%;
+  }
+
+  .y-grid16 {
+    width: 100%;
+    height: auto;
+    display: block;
+    touch-action: none;
+    user-select: none;
+    cursor: crosshair;
+  }
+
+  .y-axes text {
+    font: 500 9.5px/1 var(--y-mono);
+    fill: var(--y-muted);
+  }
+
+  /* Cell styling */
+  .y-cell-bg {
+    fill: #f9f2e1;
+    stroke: #13162b22;
+    stroke-width: 0.75;
+  }
+
+  .y-cue {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .y-cell.is-zero .y-cue {
+    opacity: 1;
+  }
+
+  .y-cell.p-00.is-zero .y-cell-bg {
+    fill: var(--y-ink);
+    stroke: var(--y-ink);
+  }
+
+  .y-cell.p-01.is-zero .y-cell-bg {
+    fill: var(--y-red);
+    stroke: #c92d20;
+  }
+
+  .y-cue-dot {
+    fill: var(--y-paper);
+    fill-opacity: 0.72;
+  }
+
+  .y-cell.p-10.is-zero .y-cell-bg {
+    fill: var(--y-orange);
+    stroke: #d97c1e;
+  }
+
+  .y-cue-dash {
+    fill: var(--y-ink);
+    fill-opacity: 0.45;
+  }
+
+  .y-cell.p-11.is-zero .y-cell-bg {
+    fill: var(--y-yellow);
+    stroke: #d4b031;
+  }
+
+  .y-cue-frame {
+    fill: none;
+    stroke: var(--y-ink);
+    stroke-width: 1.25;
+  }
+
+  .y-frame {
+    fill: none;
+    stroke: var(--y-ink);
+    stroke-width: 1.25;
+    pointer-events: none;
+  }
+
+  .y-stair {
+    fill: none;
+    stroke: var(--y-ink);
+    stroke-width: 2.3;
+    stroke-linejoin: miter;
+    pointer-events: none;
+  }
+
+  .y-stair-sm {
+    stroke-width: 1.9;
+  }
+
+  /* Show row pairs (scoped via :global so dynamically created SVG nodes match) */
+  .y-notches {
+    pointer-events: none;
+  }
+
+  .young-fig :global(.y-notch-box) {
+    fill: none;
+    stroke-width: 2;
+  }
+
+  .young-fig :global(.y-notch.is-pos .y-notch-box) {
+    stroke: var(--y-yellow);
+  }
+
+  .young-fig :global(.y-notch.is-neg .y-notch-box) {
+    stroke: var(--y-ink);
+  }
+
+  .young-fig :global(.y-notch-sign) {
+    font: 700 13px/1 var(--y-mono);
+    fill: var(--y-red);
+  }
+
+  .young-fig :global(.y-notch.is-neg .y-notch-sign) {
+    fill: var(--y-ink);
+  }
+
+  /* Hover & keyboard focus */
+  .y-hover {
+    fill: none;
+    stroke: var(--y-ink);
+    stroke-width: 2.4;
+    outline: 1.5px solid var(--y-paper);
+    pointer-events: none;
+  }
+
+  .y-kbd {
+    fill: none;
+    stroke: #c73218;
+    stroke-width: 2.2;
+    stroke-dasharray: 4 2;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .y-grid16:focus-visible .y-kbd {
+    opacity: 1;
+  }
+
+  /* Four 8x8 quarters */
+  .y-qgrid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 14px;
+  }
+
+  .y-quarter {
+    border-top: 1px solid var(--y-rule);
+    padding-top: 7px;
+  }
+
+  .y-qhead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 6px;
+    font: 550 15px/1.3 var(--y-sans);
+  }
+
+  .y-qtitle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .y-qpar {
+    color: var(--y-muted);
+    font-size: 11px;
+  }
+
+  .y-qcount {
+    font-size: 12px;
+  }
+
+  .y-qcount span {
+    color: var(--y-muted);
+  }
+
+  .y-swatch {
+    width: 11px;
+    height: 11px;
+    display: inline-block;
+    position: relative;
+    flex: none;
+  }
+
+  .sw-00 {
+    background: var(--y-ink);
+  }
+
+  .sw-01 {
+    background: var(--y-red);
+  }
+  .sw-01::after {
+    content: '';
+    position: absolute;
+    inset: 3.5px;
+    border-radius: 50%;
+    background: var(--y-paper);
+    opacity: 0.85;
+  }
+
+  .sw-10 {
+    background: var(--y-orange);
+  }
+  .sw-10::after {
+    content: '';
+    position: absolute;
+    left: 2.5px;
+    right: 2.5px;
+    top: 4.7px;
+    height: 1.6px;
+    background: var(--y-ink);
+    opacity: 0.55;
+  }
+
+  .sw-11 {
+    background: var(--y-yellow);
+    border: 1.5px solid var(--y-ink);
+  }
+
+  .y-grid8 {
+    width: 100%;
+    height: auto;
+    display: block;
+    cursor: crosshair;
+  }
+
+  /* Live readout strip */
+  .young-readout {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 10px 12px;
+    padding-block: 12px;
+    border-top: 1px solid var(--y-ink);
+    border-bottom: 1px solid var(--y-rule);
+    font-family: var(--y-mono);
+  }
+
+  .y-stat {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .y-k {
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--y-muted);
+  }
+
+  .y-v {
+    font-size: 14px;
+    line-height: 1.25;
+  }
+
+  .y-v strong {
+    font-weight: 600;
+  }
+
+  .y-cap {
+    margin-left: 3px;
+    font-size: 11px;
+    color: var(--y-muted);
+  }
+
+  .y-stat-delta .y-v strong {
+    color: var(--y-red);
+  }
+
+  /* Quadratic inequality + corner plot */
+  .young-corner {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    gap: 20px 28px;
+    padding-top: 16px;
+    align-items: center;
+  }
+
+  .y-ineq-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+
+  .y-ineq-title {
+    font: 500 11.5px/1.3 var(--y-mono);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  .y-badge {
+    font: 600 11px/1 var(--y-mono);
+    letter-spacing: 0.06em;
+    padding: 4px 7px;
+    border: 1px solid var(--y-rule);
+    color: var(--y-muted);
+  }
+
+  .y-badge.is-tight {
+    background: var(--y-red);
+    border-color: var(--y-red);
+    color: var(--y-paper);
+  }
+
+  .y-formula {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px 10px;
+    font-family: var(--y-mono);
+    font-size: 15px;
+    padding-block: 6px 8px;
+    border-bottom: 1px solid var(--y-rule);
+  }
+
+  .y-fpart {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 5px;
+  }
+
+  .y-fsym {
+    color: var(--y-muted);
+    font-size: 13px;
+  }
+
+  .y-feq,
+  .y-fop {
+    color: var(--y-ink);
+    font-weight: 600;
+  }
+
+  .y-fnum {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--y-ink);
+  }
+
+  .y-subvals {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    margin-top: 8px;
+    font: 500 12px/1.3 var(--y-mono);
+    color: var(--y-muted);
+  }
+
+  .y-subvals strong {
+    color: var(--y-ink);
+    font-weight: 600;
+  }
+
+  .y-note {
+    margin-top: 10px;
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--y-muted);
+  }
+
+  .y-note strong {
+    color: var(--y-ink);
+    font-weight: 600;
+  }
+
+  .y-note code {
+    font-family: var(--y-mono);
+    font-size: 11.5px;
+    color: var(--y-ink);
+  }
+
+  /* 2D Corner plot */
+  .y-plot-wrap {
+    width: 100%;
+  }
+
+  .y-plot {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+
+  .y-zone-forbid {
+    font: 600 9.5px/1 var(--y-mono);
+    letter-spacing: 0.08em;
+    fill: #a52a18;
+  }
+
+  .y-zone-sub {
+    font: 500 9px/1 var(--y-mono);
+    fill: #a52a18;
+  }
+
+  .y-zone-ok {
+    font: 500 9.5px/1 var(--y-mono);
+    letter-spacing: 0.08em;
+    fill: var(--y-muted);
+  }
+
+  .y-xhair {
+    stroke: var(--y-red);
+    stroke-width: 1;
+    stroke-dasharray: 3 2.5;
+    stroke-opacity: 0.78;
+  }
+
+  .y-dot-halo {
+    fill: var(--y-paper);
+    stroke: var(--y-ink);
+    stroke-width: 1;
+  }
+
+  .y-dot {
+    fill: var(--y-red);
+  }
+
+  .y-pticks text {
+    font: 500 9.5px/1 var(--y-mono);
+    fill: var(--y-muted);
+  }
+
+  .y-axis-lbl {
+    fill: var(--y-ink) !important;
+    font-size: 10px !important;
+  }
+
+  .y-sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  /* Responsive layout down to 300px */
+  @media (max-width: 760px) {
+    .young-stage {
+      grid-template-columns: 1fr;
+      gap: 22px;
+    }
+
+    .young-readout {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .young-corner {
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+  }
+
+  @media (max-width: 400px) {
+    .young-readout {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .y-btn,
+    .y-toggle {
+      padding: 5px 8px;
+      font-size: 11px;
+    }
+
+    .y-qgrid {
+      gap: 12px 10px;
+    }
+
+    .y-qhead {
+      font-size: 11px;
+    }
+
+    .y-formula {
+      font-size: 13.5px;
+    }
+
+    .y-fnum {
+      font-size: 16px;
+    }
+  }
+</style>

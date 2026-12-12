@@ -1,0 +1,145 @@
+<figure class="lanes lab">
+  <div class="lane-controls">
+    <strong>16 pairs</strong>
+    <button class="lab-btn">Shuffle values</button>
+  </div>
+  <div class="groups">
+    {[0, 1].map((group) => (
+      <div>
+        {['A', 'B', 'Min', 'Max'].map((label, i) => (
+          <div class:list={['line', { results: i === 2 }]}>
+            <span>{label}</span>
+            {Array.from({ length: 8 }, (_, j) => (
+              <b data-index={group * 8 + j} data-row={i}></b>
+            ))}
+          </div>
+        ))}
+      </div>
+    ))}
+  </div>
+  <figcaption>
+    Signed 32-bit minimum and maximum on two 512-bit operands. Color identifies the source register
+    of each result.
+  </figcaption>
+</figure>
+<script>
+  const box = document.querySelector<HTMLElement>('.lanes')!
+  const cells = box.querySelectorAll<HTMLElement>('[data-index]')
+  const initial = [
+    23, 4, 31, 9, 7, 3, 28, 2, 13, 10, 16, 30, 19, 6, 21, 20, 1, 29, 25, 11, 8, 15, 12, 22, 32, 14,
+    24, 17, 5, 26, 18, 27,
+  ]
+  function fill() {
+    for (const cell of cells) {
+      const index = Number(cell.dataset.index),
+        row = Number(cell.dataset.row)
+      const a = initial[index],
+        b = initial[index + 16]
+      const v = [a, b, Math.min(a, b), Math.max(a, b)][row]
+      cell.classList.toggle('b', v === b)
+      if (cell.textContent && row > 1 && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        cell.animate(
+          [
+            { transform: 'translateY(-16px)', opacity: 0.1 },
+            { transform: 'translateY(0)', opacity: 1 },
+          ],
+          { duration: 320, delay: index * 14 },
+        )
+      }
+      cell.textContent = String(v)
+    }
+  }
+  fill()
+  box.querySelector('button')!.addEventListener('click', () => {
+    for (let i = initial.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1))
+      ;[initial[i], initial[j]] = [initial[j], initial[i]]
+    }
+    fill()
+  })
+</script>
+<style>
+  .lanes {
+    padding-top: 22px;
+    border-top: 1px solid;
+  }
+  .lane-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 24px;
+  }
+  strong {
+    font: 500 15px var(--mono);
+  }
+  .groups {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .line {
+    display: grid;
+    align-items: center;
+    grid-template-columns: 46px repeat(8, 1fr);
+    gap: 5px;
+    margin-bottom: 5px;
+    font: 500 clamp(13px, 1.8vw, 18px) var(--mono);
+  }
+  .line span {
+    font: 500 15px var(--mono);
+  }
+  .groups > div + div .line {
+    grid-template-columns: repeat(8, 1fr);
+  }
+  .groups > div + div span {
+    display: none;
+  }
+  .groups > div:first-child {
+    margin-right: 0;
+  }
+  b {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--yellow);
+    font-weight: 500;
+    transition: background 0.28s;
+  }
+  b.b {
+    background: var(--ink);
+    color: var(--paper);
+  }
+  .results {
+    margin-top: 20px;
+    padding-top: 20px;
+    border-top: 1px solid var(--rule);
+  }
+  @media (min-width: 761px) {
+    .groups {
+      grid-template-columns: calc(50% + 22px) 1fr;
+    }
+  }
+  @media (max-width: 760px) {
+    .groups {
+      grid-template-columns: 1fr;
+      gap: 30px;
+    }
+    .groups > div + div span {
+      display: block;
+    }
+    .line,
+    .groups > div + div .line {
+      grid-template-columns: 36px repeat(8, 1fr);
+      gap: 3px;
+      font-size: clamp(11px, 3.8vw, 18px);
+    }
+    .line span {
+      font-size: 12px;
+    }
+    .results {
+      margin-top: 10px;
+      padding-top: 10px;
+    }
+  }
+</style>

@@ -1,0 +1,67 @@
+---
+import Page from '../../layouts/Page.astro'
+import EssayEntry from '../../components/EssayEntry.astro'
+import { essays } from '../../essays'
+const items = await essays()
+const groups = ['Research', 'Engineering', 'Explorations'].map((format) => ({
+  name: format === 'Explorations' ? 'Expositions' : format,
+  entries: items.filter((entry) => entry.data.format === format),
+}))
+---
+
+<Page
+  title="Essays"
+  section="Essays"
+  description="Research notes, implementation reports and interactive explanations of sorting networks."
+>
+  <div class="shell editions">
+    <h1>Essays</h1>
+    {groups.map(
+      ({ name, entries }) =>
+        entries.length > 0 && (
+          <section>
+            <h2>{name}</h2>
+            <div>
+              {entries.map((entry) => (
+                <EssayEntry entry={entry} dated />
+              ))}
+            </div>
+          </section>
+        ),
+    )}
+  </div>
+</Page>
+<style>
+  .editions {
+    max-width: 1020px;
+  }
+  h1 {
+    font-size: clamp(38px, 4.2vw, 58px);
+    margin: clamp(32px, 4vw, 60px) 0;
+  }
+  section {
+    display: grid;
+    grid-template-columns: 20% minmax(0, 1fr);
+    gap: 4%;
+    border-top: 1px solid;
+    padding-block: 10px;
+  }
+  h2 {
+    position: sticky;
+    top: 24px;
+    align-self: start;
+    margin: 24px 0;
+    font-size: clamp(21px, 2.1vw, 27px);
+  }
+  @media (max-width: 820px) {
+    section {
+      display: block;
+    }
+    h2 {
+      position: static;
+      margin: 15px 0 0;
+      font-size: 18px;
+      color: var(--muted);
+    }
+  }
+</style>

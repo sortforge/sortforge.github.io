@@ -1,0 +1,566 @@
+---
+import Page from '../layouts/Page.astro'
+import Bench from '../components/Bench.astro'
+import Snippet from '../components/Snippet.astro'
+import data from '../data/bench-data.json'
+const repo = 'https://github.com/sortforge/ttsort'
+const rev = '49f1d96c0bd97bbed4a3ae67acc3cb9d9e19b5c7'
+const tree = repo + '/tree/' + rev + '/'
+const file = repo + '/blob/' + rev + '/'
+const rows = data.suites
+  .find((s) => s.id === 'supercop')!
+  .archs.find((a) => a.id === 'avx2')!
+  .types.find((t) => t.id === 'int32')!
+const columns = ['ttsortavx2', '2026avx2 (djbsort)', 'avx2 (djbsort)'].map((id) =>
+  rows.series.find((s) => s.id === id)!,
+)
+const index = [
+  ['Interface', 'interface'],
+  ['Build', 'start'],
+  ['Security', 'security'],
+  ['Verification', 'evidence'],
+  ['Timings', 'performance'],
+  ['All measurements', 'measurements'],
+]
+---
+
+<Page
+  title="ttsort"
+  section="ttsort"
+  description="ttsort 0.1.0. Constant-time sorting, selection and compaction for C99 and Rust. Interface, verification coverage and SUPERCOP timings."
+>
+  <div class="manual shell">
+    <aside>
+      <h1>
+        <img src="/ttsort.svg" alt="ttsort" />
+      </h1>
+      <div class="edition">
+        <a href={file + 'CHANGELOG.md'}>0.1.0</a> · 12 Dec 2026
+      </div>
+      <div class="index">
+        {index.map(([text, id]) => (
+          <a href={'#' + id}>{text}</a>
+        ))}
+      </div>
+      <div class="files">
+        <a href={repo}>GitHub</a>
+        <a href={file + 'include/ttsort.h'}>ttsort.h</a>
+        <a href={file + 'rust/src/lib.rs'}>Rust API</a>
+        <a href={file + 'CITATION.cff'}>Citation</a>
+      </div>
+    </aside>
+    <article>
+      <p class="abstract">
+        <b>ttsort</b> is a constant-time library for sorting, selection and compaction. It has a C99
+        interface and a <code>no_std</code> Rust interface to the same implementation.
+      </p>
+      <p>
+        The library dispatches at run time to AVX-512, AVX2, ARM64 NEON or portable C. Both
+        interfaces are available without heap allocation.
+      </p>
+      <p class="source">
+        <a href={repo + '/archive/' + rev + '.tar.gz'}>ttsort 0.1.0 source (.tar.gz)</a>{' '}
+        <a href={tree}>49f1d96</a>
+        <span>MIT or Apache-2.0</span>
+      </p>
+      <section id="interface">
+        <h2>Interface</h2>
+        <p>
+          The following calls operate on signed 32-bit integers. In C, <code>n</code> is the number
+          of elements. Rust takes the length from the slice.
+        </p>
+        <div class="signatures">
+          {[
+            ['Ascending, in place', 'ttsort_int32(x, n)', 'ttsort::sort(&mut x)'],
+            [
+              'Smallest k, ascending',
+              'ttsort_int32_topk(x, n, k, out)',
+              'ttsort::topk(&x, &mut out)',
+            ],
+            ['Rank k, zero-based', 'ttsort_int32_select(x, n, k)', 'ttsort::select(&x, k)'],
+            ['Lower median', 'ttsort_int32_median(x, n)', 'ttsort::median(&x)'],
+          ].map(([label, c, r]) => (
+            <div>
+              <b>{label}</b>
+              <code>{c}</code>
+              <code>{r}</code>
+            </div>
+          ))}
+        </div>
+        <p>
+          Rust’s <code>topk</code> writes up to <code>out.len()</code> elements and returns the
+          written prefix. Input and output buffers must be disjoint. Both median functions return
+          the element of rank ⌊(n − 1)/2⌋ for nonempty input. On empty input the C function returns
+          zero and Rust returns <code>None</code>.
+        </p>
+        <p>
+          Full sorts accept signed and unsigned 16-, 32-, 64- and 128-bit integers, and binary32 and
+          binary64 floats. The floating-point order is IEEE 754 <code>totalOrder</code>, including
+          signed zeros and NaNs. There is no user-supplied comparator.
+        </p>
+        <p>
+          Key–value sorts and index sorts have unstable ties. Compaction preserves the order of
+          marked elements and returns their count. The{' '}
+          <a href={file + 'include/ttsort.h'}>header</a> specifies the type combinations, aliasing
+          restrictions and scratch requirements for each operation.
+        </p>
+      </section>
+      <section id="start">
+        <h2>Build</h2>
+        <p>
+          Both examples use the same source tree. For Rust, clone into the root of a library crate
+          and add the dependency under <code>[dependencies]</code>.
+        </p>
+        <Snippet
+          label="Source"
+          code={'git clone ' + repo + '.git\ngit -C ttsort checkout ' + rev}
+        />
+        <div class="choose">
+          <button aria-pressed="true">C99</button>
+          <button aria-pressed="false">Rust</button>
+        </div>
+        <div class="split">
+          <div>
+            <Snippet
+              label="demo.c"
+              code={`#include <assert.h>
+#include "ttsort.h"
+
+int main(void) {
+    int32_t x[] = {7, -4, 9, 0};
+    int32_t out[2];
+    ttsort_int32_topk(x, 4, 2, out);
+    assert(out[0] == -4 && out[1] == 0);
+    ttsort_int32(x, 4);
+    assert(x[0] == -4 && x[3] == 9);
+    return 0;
+}`}
+            />
+            <Snippet
+              label="Build and run"
+              code={`make -C ttsort lib
+cc -std=c99 -Ittsort/include demo.c ttsort/build/libttsort.a -o demo
+./demo`}
+            />
+            <p>
+              <code>make -C ttsort test-noalloc</code> builds and tests{' '}
+              <code>libttsort_noalloc.a</code>. The C build uses <code>-fno-strict-aliasing</code>.
+              See the <a href={file + 'SECURITY.md'}>build notes</a> for compiler and stack
+              settings.
+            </p>
+          </div>
+          <div>
+            <Snippet
+              label="Cargo.toml"
+              code={'ttsort = { path = "ttsort", default-features = false }'}
+            />
+            <Snippet
+              label="src/lib.rs"
+              code={`#![no_std]
+
+pub fn two_smallest(x: &[i32]) -> Option<[i32; 2]> {
+    let mut out = [0; 2];
+    let written = ttsort::topk(x, &mut out).len();
+    (written == 2).then_some(out)
+}
+
+#[test]
+fn sort_and_select() {
+    let mut x = [7i32, -4, 9, 0];
+    assert_eq!(two_smallest(&x), Some([-4, 0]));
+    assert_eq!(two_smallest(&x[..1]), None);
+    ttsort::sort(&mut x);
+    assert_eq!(x, [-4, 0, 7, 9]);
+}`}
+            />
+            <p>
+              Run <code>cargo test</code>. Disabling the default <code>alloc</code> feature disables
+              C heap allocation. Without sufficient caller-supplied scratch, <code>argsort</code>{' '}
+              falls back to O(n²) and <code>argtopk</code> and <code>topk_kv</code> to O(nk).
+            </p>
+          </div>
+        </div>
+      </section>
+      <section id="security">
+        <h2>Security</h2>
+        <p>
+          The <a href={file + 'SECURITY.md'}>constant-time contract</a> covers element values, keys,
+          payloads and compaction marks. Control flow and memory addresses must be independent of
+          those inputs. Length, selection count, record width, type, direction and processor
+          features are public.
+        </p>
+        <p>
+          Compaction returns the number of marked items. If that count is secret, a caller can leak
+          it by looping over the returned prefix.
+        </p>
+        <p>ttsort has not had an independent security audit.</p>
+      </section>
+      <section id="evidence">
+        <h2>Verification</h2>
+        <p>
+          The <a href={tree + 'proofs/'}>Lean proofs</a> cover the algorithms for arbitrary lengths.
+          The <a href={file + 'scripts/verify_binary_angr.py'}>binary checker</a> tests specific
+          entry points at fixed lengths. For ascending signed 32-bit sorts in 0.1.0, it checks
+          equivalence at the following lengths.
+        </p>
+        <table>
+          <thead>
+            <tr>
+              <th>Backend</th>
+              <th>Lengths checked</th>
+            </tr>
+          </thead>
+          <tbody>
+            {[
+              ['AVX-512', '64, 128, 256, 512, 761, 1024'],
+              ['AVX2', '16, 64, 761, 1024'],
+              ['ARM64 NEON', '256, 512, 1024'],
+              ['Portable C', '16'],
+            ].map(([arch, ns]) => (
+              <tr>
+                <th>{arch}</th>
+                <td>{ns}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p>
+          For these cases the checker extracts a circuit from the compiled code and compares it with
+          a circuit generated from the formal specification. Other cases, including 128-bit sorts
+          and compaction, have symbolic checks for secret-dependent branches and addresses. They do
+          not check the output against the specification.
+        </p>
+        <p>
+          The <a href={tree + '.github/workflows/'}>test suite</a> also uses Valgrind, dudect, guard
+          pages and sanitizers. A change of compiler or flags changes the object under test. The
+          relevant make targets are <code>verif</code>, <code>audit</code> and <code>test-ct</code>.
+        </p>
+      </section>
+      <section id="performance">
+        <h2>Timings</h2>
+        <p>
+          Median cycles per signed 32-bit integer, x86-64 AVX2. Both{' '}
+          <a href="https://sorting.cr.yp.to/">djbsort</a> implementations are from SUPERCOP 2026.
+          Each column uses the same implementation at every length.
+        </p>
+        <table class="speed">
+          <thead>
+            <tr>
+              <th scope="col" rowspan="2">
+                Length
+              </th>
+              <th scope="col" rowspan="2">
+                ttsort
+              </th>
+              <th scope="colgroup" colspan="2">
+                djbsort
+              </th>
+            </tr>
+            <tr>
+              <th>2026avx2</th>
+              <th>avx2</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.lengths.map((n, i) => (
+              <tr>
+                <th scope="row">{n.toLocaleString('en-US')}</th>
+                {columns.map((s) => (
+                  <td>{s.raw[i]}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p>
+          The <a href={tree + 'bench/'}>harnesses</a> alternate implementations in one process after
+          warmup. Run <code>make bench-supercop</code> or <code>make bench-srr</code> to measure a
+          local build.
+        </p>
+      </section>
+      <section id="measurements">
+        <h2>All measurements</h2>
+        <p>
+          SUPERCOP includes constant-time implementations. The{' '}
+          <a href="https://github.com/Voultapher/sort-research-rs">sort-research-rs</a> runs use
+          random input and include data-dependent sorts. Each suite measures ttsort separately.
+        </p>
+        <Bench defaultSuite="supercop" defaultArch="avx2" />
+        <p class="source">
+          <a href="/experiment/benchmarks.json" download>
+            Tables (JSON)
+          </a>{' '}
+          <a href={file + 'bench/README.md'}>Original results</a>
+        </p>
+      </section>
+      <section>
+        <h2>Implementation notes</h2>
+        <p>
+          <a href="/essays/extra-comparisons/">Sorting 256 integers with AVX-512</a> covers the
+          register layout, lane permutations and a separate AVX2 experiment with two networks.{' '}
+          <a href="/essays/constant-time/">ttsort and djbsort on x86-64</a> compares the two
+          SUPERCOP runs.
+        </p>
+      </section>
+    </article>
+  </div>
+</Page>
+<script>
+  const buttons = [...document.querySelectorAll('.choose button')]
+  const panels = document.querySelectorAll<HTMLElement>('.split>div')
+  buttons.forEach((b, i) =>
+    b.addEventListener('click', () => {
+      buttons.forEach((button, j) => button.setAttribute('aria-pressed', String(i === j)))
+      panels.forEach((el, j) => (el.hidden = j !== i))
+    }),
+  )
+  panels[1].hidden = true
+</script>
+<style>
+  .manual {
+    max-width: 1020px;
+    display: grid;
+    grid-template-columns: 202px minmax(0, 1fr);
+    gap: clamp(38px, 6.6vw, 104px);
+    padding-top: clamp(36px, 4.2vw, 66px);
+  }
+  aside {
+    position: sticky;
+    align-self: start;
+    top: 36px;
+    font-size: 16px;
+    line-height: 1.55;
+  }
+  h1 img {
+    width: 176px;
+    margin-left: -1px;
+  }
+  .edition {
+    font: 500 13px var(--mono);
+    color: var(--muted);
+    margin: 14px 0 32px;
+  }
+  .edition a {
+    color: #aa301d;
+  }
+  .index,
+  .files {
+    display: grid;
+    gap: 6px;
+    border-top: 1px solid var(--rule);
+    padding: 16px 0 20px;
+  }
+  .files {
+    font-size: 15px;
+    color: var(--muted);
+  }
+  aside a:hover,
+  .choose button:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  article {
+    min-width: 0;
+  }
+  article p {
+    font: 400 clamp(18px, 1.42vw, 20px)/1.52 var(--serif);
+    margin-bottom: 1em;
+    letter-spacing: -0.006em;
+    text-wrap: pretty;
+  }
+  article p:last-child {
+    margin-bottom: 0;
+  }
+  article .abstract {
+    font-size: clamp(21px, 1.83vw, 26px);
+    line-height: 1.32;
+    letter-spacing: -0.016em;
+  }
+  article .source {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 18px;
+    font: 450 15px/1.8 var(--sans);
+  }
+  p a {
+    color: #992e1d;
+    text-decoration: underline;
+    text-decoration-color: #c8735f;
+    text-underline-offset: 3px;
+    text-decoration-thickness: 1px;
+  }
+  p a:hover {
+    color: var(--ink);
+    text-decoration-color: var(--ink);
+  }
+  section {
+    border-top: 1px solid var(--rule);
+    margin-top: 32px;
+    padding-top: 24px;
+  }
+  h2 {
+    font-size: clamp(25px, 2.1vw, 31px);
+    letter-spacing: -0.035em;
+    margin-bottom: 16px;
+  }
+  code {
+    font: 500 0.8em var(--mono);
+    overflow-wrap: anywhere;
+  }
+  .signatures,
+  table {
+    margin: 18px 0 22px;
+  }
+  .signatures > div {
+    display: grid;
+    grid-template-columns: 32% auto;
+    align-items: baseline;
+    gap: 4px 10px;
+    padding: 12px 0;
+    border-top: 1px solid var(--rule);
+  }
+  .signatures b {
+    font: 550 16px/1.45 var(--sans);
+    grid-row: span 2;
+  }
+  .signatures code {
+    font: 500 clamp(13px, 1.14vw, 16px)/1.45 var(--mono);
+  }
+  .signatures code + code {
+    color: var(--muted);
+  }
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    font-size: 16px;
+    text-align: left;
+    font-variant-numeric: tabular-nums;
+  }
+  th,
+  td {
+    font-weight: 450;
+    padding: 8px 8px 8px 0;
+    border-bottom: 1px solid var(--rule);
+  }
+  thead th {
+    font-weight: 600;
+    border-color: var(--ink);
+  }
+  td,
+  .speed tbody th {
+    font: 500 14px/1.45 var(--mono);
+  }
+  .speed {
+    text-align: right;
+  }
+  .speed th:first-child[rowspan],
+  .speed tbody th {
+    text-align: left;
+  }
+  .speed [colspan] {
+    text-align: center;
+    border-color: var(--rule);
+  }
+  .speed tbody td:first-of-type,
+  .speed thead th[rowspan]:nth-child(2) {
+    color: #a72917;
+    background: #ff633e0d;
+    padding-right: 16px;
+  }
+  .speed tbody tr:hover {
+    background: var(--cream);
+  }
+  .choose {
+    display: flex;
+    gap: 24px;
+    margin-top: 22px;
+  }
+  .choose button {
+    background: none;
+    border: 0;
+    padding: 6px 0;
+    font-weight: 550;
+    font-size: 16px;
+    color: var(--muted);
+  }
+  .choose button[aria-pressed='true'] {
+    color: var(--ink);
+    box-shadow: 0 2px var(--red);
+  }
+  .manual :global(.sample) {
+    margin: 12px 0 16px;
+    padding: 12px 16px 16px;
+    background: #f3efdf;
+    color: var(--ink);
+  }
+  .manual :global(.sample div) {
+    color: var(--muted);
+  }
+  .manual :global(.sample pre) {
+    font-size: clamp(12px, 1.05vw, 15px);
+    line-height: 1.55;
+    margin-top: 8px;
+  }
+  .manual :global(.sample button) {
+    color: var(--ink);
+    border-color: var(--rule);
+    font-size: 13px;
+    padding: 4px 10px;
+  }
+  .manual :global(.sample button:hover) {
+    background: var(--yellow);
+  }
+  @media (max-width: 800px) {
+    .manual {
+      display: block;
+      max-width: 690px;
+    }
+    aside {
+      position: static;
+      margin-bottom: 25px;
+    }
+    h1 img {
+      width: 156px;
+    }
+    .index,
+    .files {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 16px;
+      font-size: 15px;
+      padding: 11px 0;
+    }
+    .files {
+      border-bottom: 1px solid var(--rule);
+      font-size: 14px;
+    }
+    .edition {
+      margin: 10px 0 18px;
+    }
+  }
+  @media (max-width: 550px) {
+    .signatures > div {
+      display: block;
+    }
+    .signatures b,
+    .signatures code {
+      display: block;
+    }
+    .signatures b {
+      margin-bottom: 6px;
+    }
+    td,
+    .speed tbody th {
+      font-size: 13px;
+    }
+    th,
+    td {
+      font-size: 14px;
+      padding: 7px 3px;
+    }
+    .speed tbody td:first-of-type,
+    .speed thead th[rowspan]:nth-child(2) {
+      padding-right: 7px;
+    }
+  }
+</style>

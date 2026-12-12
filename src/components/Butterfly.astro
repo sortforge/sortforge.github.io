@@ -1,0 +1,221 @@
+---
+import { butterfly } from '../lib/butterfly'
+const scores = butterfly(524288)
+const points = scores.map((n, i) => [38 + i * 8, 314 - n * 202])
+---
+
+<figure class="lab flight">
+  <div class="top">
+    <span>Independent coins</span>
+    <strong>0.250000</strong>
+  </div>
+  <svg
+    viewBox="0 0 720 351"
+    role="img"
+    aria-label="The expected collisions per wire approach 1.266435 from below. The correlated proof reaches 1.270894."
+  >
+    {[0, 0.5, 1].map((n) => (
+      <g>
+        <path d={'M38 ' + (314 - n * 202) + 'H678'} stroke="#ffffff42" />
+        <text x="0" y={320 - n * 202}>
+          {n}
+        </text>
+      </g>
+    ))}
+    <path d="M38 58.18H678" stroke="#ffdb55" stroke-dasharray="6 5" stroke-width="2" />
+    <text x="38" y="34" fill="#ffdb55">
+      Independent ceiling ≈ 1.266435
+    </text>
+    <polyline
+      points={points.map((p) => p.join(',')).join(' ')}
+      fill="none"
+      stroke="#fff4"
+      stroke-width="5"
+    />
+    <polyline
+      class="curve"
+      points={points
+        .slice(0, 2)
+        .map((p) => p.join(','))
+        .join(' ')}
+      fill="none"
+      stroke="#ff633e"
+      stroke-width="6"
+    />
+    <circle r="9" fill="#ffdb55" cx="46" cy="263.5" />
+    {[0, 20, 40, 60, 80].map((d) => (
+      <text x={38 + d * 8} y="344" text-anchor="middle">
+        {d}
+      </text>
+    ))}
+  </svg>
+  <div class="flow">
+    <button class="lab-btn">Run</button>
+    <input min="0" max="80" type="range" value="1" aria-label="Butterfly depth" />
+    <output>1 layer</output>
+  </div>
+  <div class="lens">
+    <div class="zoom">
+      Last hundredth <span>1.262–1.272</span>
+    </div>
+    <div class="axis">
+      <i></i>
+      <b></b>
+      <em></em>
+    </div>
+    <div class="ends">
+      <span>
+        1.266435
+        <br />
+        Independent limit
+      </span>
+      <span>
+        1.270894
+        <br />
+        Paired proof
+      </span>
+    </div>
+  </div>
+  <script type="application/json" id="score-series" set:html={JSON.stringify(scores)} />
+  <figcaption>
+    The orange line counts expected collisions per wire. At layer 30 it enters the close-up below.
+    Watch how it slows as it approaches yellow. The red mark is the score of an untouched wire.
+  </figcaption>
+</figure>
+<script>
+  const root = document.querySelector<HTMLElement>('.flight')!
+  const scores = JSON.parse(root.querySelector('#score-series')!.textContent!)
+  const input = root.querySelector('input')!,
+    btn = root.querySelector('button')!
+  let timer = 0
+  function paint() {
+    const d = +input.value,
+      s = scores[d]
+    root.querySelector('strong')!.textContent = s.toFixed(6)
+    root.querySelector('output')!.textContent = d + (d === 1 ? ' layer' : ' layers')
+    root.querySelector('.curve')!.setAttribute(
+      'points',
+      scores
+        .slice(0, d + 1)
+        .map((v: number, i: number) => 38 + 8 * i + ',' + (314 - 202 * v))
+        .join(' '),
+    )
+    const marker = root.querySelector('em')!
+    marker.hidden = s < 1.262
+    marker.style.left = (s - 1.262) * 10000 + '%'
+    const dot = root.querySelector('circle')!
+    dot.setAttribute('cx', String(38 + 8 * d))
+    dot.setAttribute('cy', String(314 - 202 * s))
+  }
+  function stop() {
+    clearInterval(timer)
+    timer = 0
+    btn.textContent = +input.value === 80 ? 'Replay' : 'Run'
+  }
+  btn.onclick = () => {
+    if (timer) return stop()
+    if (+input.value === 80) input.value = '0'
+    btn.textContent = 'Pause'
+    timer = window.setInterval(() => {
+      input.stepUp()
+      paint()
+      if (+input.value === 80) stop()
+    }, 75)
+  }
+  input.oninput = () => {
+    paint()
+    stop()
+  }
+  paint()
+</script>
+<style>
+  .flight {
+    max-width: 760px;
+    background: var(--ink);
+    color: var(--paper);
+    padding: clamp(16px, 3vw, 36px);
+  }
+  .top,
+  .ends,
+  .flow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  strong {
+    font: 500 clamp(20px, 4vw, 36px) var(--mono);
+    color: var(--coral);
+  }
+  svg {
+    width: 100%;
+    margin: 16px 0;
+    fill: var(--paper);
+    font: 500 19px var(--mono);
+  }
+  .flow input {
+    accent-color: var(--coral);
+    min-width: 40px;
+    flex: 1;
+  }
+  .flow .lab-btn {
+    background: var(--paper);
+    color: var(--ink);
+    width: 80px;
+    padding-inline: 0;
+  }
+  output {
+    min-width: 70px;
+  }
+  .lens {
+    border-top: 1px solid #fff4;
+    margin-top: 24px;
+    padding-top: 20px;
+  }
+  .zoom {
+    display: flex;
+    justify-content: space-between;
+    font-size: 15px;
+  }
+  .zoom span {
+    font: 500 13px var(--mono);
+  }
+  .axis {
+    height: 2px;
+    background: #fff7;
+    margin: 26px 4px 22px;
+    position: relative;
+  }
+  .axis > * {
+    position: absolute;
+    width: 3px;
+    height: 26px;
+    background: var(--yellow);
+    top: -12px;
+    left: 44.35%;
+  }
+  .axis b {
+    background: var(--coral);
+    left: 88.94%;
+  }
+  .axis em {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--orange);
+    top: -6px;
+    margin-left: -7px;
+  }
+  .ends {
+    font: 500 13px/1.5 var(--mono);
+    color: var(--yellow);
+  }
+  .ends span + span {
+    text-align: right;
+    color: var(--coral);
+  }
+  .flight figcaption {
+    color: var(--paper);
+    opacity: 0.85;
+  }
+</style>

@@ -1,0 +1,245 @@
+---
+import { gates, initialOrder as input } from '../lib/signal.js'
+const palette = ['#ffdb55', '#ff9a32', '#ff633e', '#f13e2f', '#13162b']
+---
+
+<figure class="signal">
+  <svg
+    viewBox="0 0 820 470"
+    role="img"
+    aria-label="Five numbers travel through nine fixed comparisons. The smaller number always takes the upper exit."
+  >
+    {input.map((_, i) => (
+      <g>
+        <path d={'M36 ' + (43 + i * 96) + 'H784'} stroke="currentColor" stroke-width="2" />
+      </g>
+    ))}
+    <defs>
+      <clipPath id="progress">
+        <rect width="820" height="470" />
+      </clipPath>
+    </defs>
+    <g clip-path="url(#progress)">
+      {input.map((_, i) => (
+        <g fill="none">
+          <path class="gap" stroke="var(--paper)" stroke-width="45" />
+          <path class="route" stroke={palette[i]} stroke-width="32" />
+        </g>
+      ))}
+    </g>
+    <g class="links">
+      {gates.map(([a, b], i) => (
+        <g stroke="currentColor" fill="currentColor">
+          <path
+            d={'M' + (114 + 74 * i) + ' ' + (43 + 96 * a) + 'v' + 96 * (b - a)}
+            stroke-width="5"
+          />
+          {[a, b].map((y) => (
+            <circle
+              cx={114 + 74 * i}
+              cy={43 + 96 * y}
+              r="10"
+              stroke="var(--paper)"
+              stroke-width="3"
+            />
+          ))}
+        </g>
+      ))}
+    </g>
+    {input.map((v, i) => (
+      <g class="start" transform={'translate(38 ' + (43 + i * 96) + ')'}>
+        <circle r="32" fill={palette[v - 1]} stroke="var(--paper)" stroke-width="5" />
+        <text
+          y="11"
+          font-size="32"
+          text-anchor="middle"
+          fill={v === 5 ? 'var(--paper)' : 'var(--ink)'}
+          font-weight="550"
+        >
+          {v}
+        </text>
+      </g>
+    ))}
+    {input.map((v, i) => (
+      <g class="token" transform={'translate(38 ' + (43 + i * 96) + ')'}>
+        <circle r="35" stroke="var(--paper)" stroke-width="5" fill={palette[v - 1]} />
+        <text
+          y="12"
+          font-size="35"
+          text-anchor="middle"
+          fill={v === 5 ? 'var(--paper)' : 'var(--ink)'}
+          font-weight="600"
+        >
+          {v}
+        </text>
+      </g>
+    ))}
+  </svg>
+  <div>
+    <button data-sort>Sort</button>
+    <input
+      type="range"
+      min="0"
+      max="10"
+      step=".01"
+      value="10"
+      aria-label="Progress through the nine comparators"
+    />
+    <button data-shuffle>Shuffle</button>
+  </div>
+</figure>
+<script>
+  const root = document.querySelector<HTMLElement>('.signal')!
+  import { gates, initialOrder, routeFrames } from '../lib/signal.js'
+  const routes = [...root.querySelectorAll<SVGPathElement>('.route')]
+  const masks = [...root.querySelectorAll<SVGPathElement>('.gap')]
+  const starts = [...root.querySelectorAll<SVGGElement>('.start')]
+  const tokens = [...root.querySelectorAll<SVGGElement>('.token')]
+  const controls = [...root.querySelectorAll<SVGGElement>('.links g')]
+  const slider = root.querySelector('input')!,
+    btn = root.querySelector('button')!
+  const values = initialOrder.slice()
+  let frames: number[][] = [],
+    progress = 10,
+    raf = 0
+  const y = (i: number) => 43 + 96 * i
+  function setup() {
+    frames = routeFrames(values)
+    for (let v = 1; v <= 5; v++) {
+      let d = 'M38 ' + y(values.indexOf(v))
+      gates.forEach((_, i) => {
+        const x = 114 + i * 74,
+          from = y(frames[i].indexOf(v)),
+          to = y(frames[i + 1].indexOf(v))
+        d +=
+          ' H' +
+          (x - 37) +
+          ' C' +
+          (x - 20) +
+          ' ' +
+          from +
+          ' ' +
+          (x + 20) +
+          ' ' +
+          to +
+          ' ' +
+          (x + 37) +
+          ' ' +
+          to
+      })
+      masks[v - 1].setAttribute('d', d + ' H782')
+      routes[v - 1].setAttribute('d', d + ' H782')
+      starts[initialOrder.indexOf(v)].setAttribute(
+        'transform',
+        'translate(38 ' + y(values.indexOf(v)) + ')',
+      )
+    }
+  }
+  function paint(t: number) {
+    progress = t
+    slider.value = String(t)
+    const x = 38 + 74.4 * t
+    const j = Math.min(8, Math.max(0, Math.round((x - 114) / 74)))
+    const u = Math.min(1, Math.max(0, (x - (114 + 74 * j) + 37) / 74))
+    const cx =
+      u > 0 && u < 1
+        ? 114 + 74 * j + 37 * (u ** 3 - (1 - u) ** 3) - 60 * u * (1 - u) * (1 - 2 * u)
+        : x
+    root.querySelector('#progress rect')!.setAttribute('width', String(cx))
+    slider.setAttribute(
+      'aria-valuetext',
+      t === 0 ? 'Shuffled' : t === 10 ? 'Sorted' : 'Comparison ' + (j + 1) + ' of 9',
+    )
+    tokens.forEach((token, i) => {
+      const v = initialOrder[i],
+        start = y(frames[j].indexOf(v)),
+        end = y(frames[j + 1].indexOf(v))
+      token.setAttribute(
+        'transform',
+        'translate(' + cx + ' ' + (start + (end - start) * u * u * (3 - 2 * u)) + ')',
+      )
+    })
+    controls.forEach((g, i) => {
+      g.classList.toggle('active', i === j && u > 0 && u < 1)
+      g.style.color = i === j && u > 0 && u < 1 ? '#f13e2f' : ''
+    })
+    btn.textContent = raf ? 'Pause' : t >= 10 ? 'Replay' : 'Sort'
+  }
+
+  function pause() {
+    cancelAnimationFrame(raf)
+    raf = 0
+    paint(progress)
+  }
+  function play() {
+    if (raf) return pause()
+    const start = performance.now(),
+      from = progress >= 10 ? 0 : progress
+    function tick(now: number) {
+      const t = Math.min(10, from + Math.max(0, now - start) / 445)
+      raf = t < 10 ? requestAnimationFrame(tick) : 0
+      paint(t)
+    }
+    raf = requestAnimationFrame(tick)
+  }
+  btn.onclick = play
+  slider.oninput = () => {
+    pause()
+    paint(+slider.value)
+  }
+  root.querySelector<HTMLButtonElement>('[data-shuffle]')!.onclick = () => {
+    pause()
+    const before = values.join()
+    do {
+      for (let i = 4; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1))
+        ;[values[j], values[i]] = [values[i], values[j]]
+      }
+    } while (values.join() === before || values.join() === '12345')
+    setup()
+    paint(0)
+  }
+  setup()
+  paint(10)
+</script>
+<style>
+  .links .active path {
+    stroke-width: 11;
+  }
+  .links .active circle {
+    r: 14;
+  }
+  .signal {
+    min-width: 0;
+  }
+  .signal svg {
+    width: 100%;
+    isolation: isolate;
+  }
+  .signal div {
+    display: flex;
+    align-items: center;
+    gap: 4%;
+    margin-top: 5%;
+  }
+  button {
+    background: none;
+    border: 0;
+    padding: 9px 0;
+    font: 500 15px var(--sans);
+    letter-spacing: -0.03em;
+  }
+  button:first-child {
+    text-align: left;
+    min-width: 3.4em;
+  }
+  button:hover {
+    color: #ab2819;
+  }
+  input {
+    width: 0;
+    flex: 1;
+    accent-color: var(--ink);
+    cursor: ew-resize;
+  }
+</style>

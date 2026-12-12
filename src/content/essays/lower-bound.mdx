@@ -1,6 +1,6 @@
 ---
-title: Four moves won’t sort four cards
-description: It takes a few lines to prove that four cards need five comparisons. For a larger deck the same argument misses something important.
+title: How few comparisons can a sorting network use?
+description: Five comparisons suffice for four cards. Proving that four can never work takes a counting trick. For a large deck, the proof starts with a crooked deal.
 category: Lower bounds
 format: Explorations
 revision: "2026-12-12"
@@ -14,11 +14,19 @@ import Potential from '../../components/Potential.astro'
 import FirstBit from '../../components/FirstBit.astro'
 import Butterfly from '../../components/Butterfly.astro'
 
-Lay four cards face down. They’re numbered 1 to 4, shuffled in some unknown order. You can point to any pair and ask a friend to put the smaller card on the left and the larger on the right. You never get to see either face.
+To show that five comparisons are enough to sort four cards, you only need one plan that works. To show that five are *necessary*, you have to rule out every shorter plan, including ones nobody has thought of.
 
-Can you get the cards in order in four moves?
+That second kind of result is a **lower bound**. It tells a designer when to stop looking for a shorter plan.
 
-It’s easy to spend a while trying different pairs. There’s a much shorter way to settle it, and it rules out every plan you could possibly try.
+For four cards we can settle the question exactly. For a deck of 256 cards, even the best [known plan](/essays/twelve-fewer/) might have room to spare. There’s a different question we can answer about large decks. As we keep doubling the number of cards, how much extra work per card is unavoidable?
+
+## Four cards, face down
+
+A friend shuffles cards numbered 1 to 4 and lays them face down in a row. You can point to any two positions. Your friend looks at those two cards in secret and puts the smaller one on the left and the larger on the right. You never learn whether they were swapped.
+
+Since you get no feedback, you might as well write down all your moves before the deal. That list of pairs is a *sorting network* if it works for every shuffle. Each move is called a *comparator*, or gate.
+
+Could four moves ever suffice?
 
 ## Count the decks left on the table
 
@@ -26,31 +34,43 @@ Suppose you point to the first two cards. Both **2 1 4 3** and **1 2 4 3** will 
 
 Could a third deck have turned into the same one? The last two cards haven’t moved. The first two were either in order or backwards. Those are the only possibilities.
 
-So a move can at best halve the number of possible decks. Start with all 24 arrangements and watch how many survive each move.
+So at most two orders can collapse into one. A move can at best halve the number of possible orders.
+
+The picture follows one particular five-move plan. Each little group of bars represents a deck, with the shortest bar standing for the 1. The first move collapses 24 orders into twelve. See how long the count keeps halving.
 
 <Orders />
 
-After one comparison there must be at least twelve orders left. After two, at least six. After three, at least three. Even if two of those three collapse into one, the third has to go somewhere. **At least two orders remain.** Only one of them can be sorted.
+In this plan the counts go **24, 12, 6, 4, 2, 1**. A cleverer third move might conceivably have left three orders. Even then the fourth move could only reduce three to two. Only one of those two could be sorted.
 
 The fifth move in the picture finishes the job. That pins down the answer exactly. A working plan gives an upper bound of five. Counting gives a *lower bound* of five. They happen to agree.
 
-## Why the third move falls short
+## Where counting loses track
 
-With eight cards the argument falls short. There are 40,320 possible orders. Fifteen halvings still leave more than one, so sixteen comparisons are necessary. But the [smallest eight-input sorting network](https://bertdobbelaere.github.io/sorting_networks.html#N8L19D6) takes **nineteen**.
+With eight cards the two bounds come apart. There are 40,320 possible orders. Even fifteen perfect halvings would leave more than one order, so we need at least sixteen comparisons. But the [smallest eight-input sorting network](https://bertdobbelaere.github.io/sorting_networks.html#N8L19D6) takes **nineteen**.
 
 The reason is already visible in the four-card example. Look at move three. Six orders went in and four came out. Why did the count stop at four?
 
 Take the deck **1 2 3 4**. The third move compares positions one and three. The only other deck that could turn into this one is **3 2 1 4**. But that deck disappeared on the very first move, when you put the first two cards in order.
 
-An earlier comparison can make a later one less useful. To improve the lower bound, you need a measure of that loss that works for *any* choice of pairs.
+By putting the first pair in order, move one has made move three less useful. The halving argument gives every comparison full credit, even when some candidate partners have already disappeared.
+
+How do we measure the work left after each move without keeping a list of all 40,320 orders, or all the orders of a thousand cards?
+
+## What a single position can tell us
+
+Go back to the eight cards. Instead of asking which card is in the leftmost position, ask whether it belongs to the lower half of the deck. Mark the lower cards 0 and the upper cards 1. After sorting, every zero must be to the left of every one. A comparison between two zeros or two ones makes no difference to these marks.
+
+A meeting between a zero and a one is called a **collision**. It counts even if the zero is already on the left. If we can show that a deal forces, say, 100 collisions, the plan must contain at least 100 comparisons. Later we’ll use more digits to count the work of sorting *within* each half too.
+
+In fact, *any* pattern of zeros and ones can turn up. Want exactly three zeros, in positions two, five and seven? Put the three smallest cards there and mark everything larger than 3 with a one. [Marking the cards before or after a comparison gives the same result](/essays/zero-one/). A network that sorts every deck must therefore sort every pattern of bits.
+
+That lets us deal a bit to each position by tossing a fair coin. Repeat the deal many times and watch just the leftmost position. Before sorting, it gets a one half the time. After sorting, it gets a one only on an all-ones deal.
+
+A position like this has gone from a coin toss to a near certainty. The proof measures how much of that change a single comparison can accomplish.
 
 ## Two fair coins that usually agree
 
-Write the plan down in advance. You can do that because the cards stay face down. The written plan is a **sorting network**. Each pair of positions is a *comparator*, also called a gate.
-
-Now replace each card with a bit, zero or one. Count how often two different bits meet at a gate. The paper calls this a *collision*. Even 0 followed by 1 counts, although neither bit moves.
-
-The figure shows eight equally likely outcomes for a pair of bits. Read down the columns. How often is the smaller bit a one?
+We can choose how to deal the bits. In particular, we can make the first comparison unusually unproductive. The figure lists eight equally likely deals, with repeated rows to show how often each occurs. A highlighted row is a collision. Count how often the smaller output is a one.
 
 <Coins />
 
@@ -58,27 +78,32 @@ With independent coins, each input has four ones in eight rows. The smaller outp
 
 Switch to paired coins. Each coin is still fair, but the two agree six times out of eight. After the comparison the columns contain three ones and five ones. They’re closer to the original four and four.
 
-Here’s the freedom the face-down rule gives you. Read the plan before you deal. When two untouched wires are due to meet each other, give them a pair of coins that tend to agree. When a new wire first meets a used one, give it an independent fair coin.
+The face-down rule gives the dealer an advantage. The entire plan is available before the deal. Call a position fresh until its first comparison. Read down the list. When two fresh positions meet, give them a pair of coins that agree three times out of four. When a fresh position meets a used one, give it an independent fair coin.
 
-You can be as unfriendly a dealer as you like. A sorting network has to work on every deal.
+Each pair is drawn independently of the other pairs. The network still has to work on every deal. Even the *average* number of collisions over these deals can’t exceed the number of comparators in the plan.
 
-## Why make collisions rarer?
+## How much uncertainty can one comparison remove?
 
-This choice looks backwards. The goal is to prove that a lot of collisions are unavoidable. Pairing the coins has just cut the chance of a collision on the first move in half.
+Pairing the coins seems backwards. We want to prove that many collisions are unavoidable, yet we’ve just made a collision on the first move half as likely.
 
-What matters is how much work that first move leaves for later. Run the coin experiment many times and watch one wire. At the start, it carries a one half the time. At the end, a wire near the left almost always carries zero and one near the right almost always carries one. Only the wires near the middle are still hard to predict.
+Look again at the outputs. With independent coins, one output is already three times as likely to be zero as one. With paired coins the odds are only five to three. The first comparison leaves more uncertainty for later comparisons to resolve.
 
-Give each wire a score for how unpredictable it is. The technical name for this score is a *potential*. An untouched wire starts with 1.270894 points. Once a wire has been used, its score comes from this curve.
+To put a number on that uncertainty, give each position, or *wire*, a score based on how often it carries a one across all the deals. A predictable bit scores zero. A bit with even odds scores the most. The mathematical name for this score is a *potential*.
+
+The scale matters. Suppose each wire started with ten points and one comparison could wipe out all twenty. A high initial score would tell us almost nothing about the number of comparisons. We need a limit on how fast the score can fall.
+
+Here’s the rule the proof imposes on every comparator. **The drop in the two wires’ combined score cannot exceed the probability of a collision.** A comparison that sees different bits a quarter of the time can remove at most a quarter of a point.
+
+The curve below scores wires that have already taken part in a comparison. An untouched wire has a separate starting score of **1.270894**. The dealer gets to choose how the first bit is dealt. After that, the bit on the wire depends on earlier comparisons.
 
 <Potential />
 
-The curve has one job. **At every gate, the drop in the two scores added together must be no greater than the probability of a collision.**
+Consider the first comparison. Two untouched wires have about 2.542 points between them.
 
-Try the paired case. Two untouched wires start with about 2.542 points between them. The outputs have chances of 37.5% and 62.5% of being one. Move the slider to either value. Each scores about 1.200, so the pair has lost about 0.143. The chance of a collision was 0.25. The rule holds.
+- **Paired coins.** The outputs have probabilities 3/8 and 5/8 of being one. Each scores 1.200, to three decimals. The combined score drops by **0.143**, well within the allowance of 0.25.
+- **Independent coins.** The outputs have probabilities 1/4 and 3/4. Each scores 1.008. The drop would be **0.526**, more than the allowance of 0.5.
 
-Try the same starting score with independent coins. Each output scores only about 1.008, at 25% and 75%. The drop would be **0.526**. The chance of a collision is only 0.5. The rule fails on the first move.
-
-Pairing the coins lets an untouched wire start with more points. By the time the list is sorted, almost all those points have to go somewhere.
+That’s the payoff. Pairing the coins cuts the collision allowance in half, but it cuts the amount of uncertainty removed by even more. The higher starting score becomes possible.
 
 ## Adding up the losses
 
@@ -110,23 +135,29 @@ That controls the score too. If a wire carries a one with probability *p*, two r
 
 </details>
 
-Each of the *n* wires started with 1.270894 points. At most 4√(3*n*) points remain. The difference gives a lower bound on the average number of collisions when sorting one bit per wire.
+Each of the *n* wires started with 1.270894 points. At most 4√(3*n*) points remain. So sorting a single digit forces at least **1.270894*n* − 4√(3*n*)** collisions on average.
 
-That’s only proportional to the number of cards. The old counting argument already does better on a large deck. But a card has room on it for more than one bit.
+On 256 wires that guarantees a little over 214 collisions on average. Counting the possible orders already tells us we need at least 1,684 comparisons. What happened to the rest of the work?
+
+We asked the network to separate two groups of cards. We’ve given it no credit yet for sorting the cards *within* either group.
 
 ## Which digit decided the comparison?
 
-Compare **1010** with **1001**. The first two digits tie. The third digit decides the contest. They differ in the last digit too, but by then it’s too late.
+Compare two cards numbered 34 and 38. The tens tie, so the units decide. With 34 and 28, the units wouldn’t get a say.
+
+The same thing happens with bits. Write the numbers 10 and 9 in binary, **1010** and **1001**. The first two digits tie. The third digit decides the contest. They differ in the last digit too, but by then it’s too late.
 
 <FirstBit />
 
-Assign each comparison to the **first digit where the numbers differ**. Identical numbers get no charge. Whatever happens, one comparator can be charged at most once.
+Assign the comparison to the **first digit where the numbers differ**. Count a collision on that digit and ignore any later differences. Identical numbers have no deciding digit, so we skip them.
 
 Now deal just the first digit of every card using the coin experiment. You already know how a comparison between a card beginning with zero and one beginning with one will go. Leave the other digits blank for a moment.
 
-Among the cards beginning with zero there’s a smaller sorting problem. The same goes for the cards beginning with one. Their routes through the network are fixed by the digits already dealt. So inside each group you can choose the paired coins all over again, this time for the second digit.
+Among the cards beginning with zero there’s a smaller sorting problem. The same goes for the cards beginning with one. A comparison between two different groups is already decided. A comparison within a group leaves both positions in that group. That tells us exactly which comparisons are available to sort each group, even before we choose the next digit. So inside each group you can choose the paired coins all over again, this time for the second digit.
 
-Repeat for the third digit and the fourth. With 256 wires you can do this for eight digits. With 1,024 wires, ten. That’s where the logarithm comes from. Because no comparison gets counted twice, the lower bounds for the digits add up.
+Suppose 120 of 256 cards begin with zero and the other 136 begin with one. The second digit gives two smaller problems. Their starting scores still add up to 1.270894 × (120 + 136), the same as for the first digit. What changes is the amount left over at the end of each group.
+
+Repeat for the third digit and the fourth. With 256 wires the proof uses eight digits, since 2⁸ = 256. With 1,024 wires it uses ten. Every doubling buys us one more digit. That’s where the logarithm comes from. Every digit contributes another round of work, and the first-difference rule keeps any comparison from being counted twice.
 
 ## A lower bound for any number of wires
 
@@ -136,7 +167,9 @@ Write *S(n)* for the smallest number of comparators that can sort *n* inputs. Th
 
 Try putting in 256. The right side comes out negative. The four-card counting trick actually tells you more at that size. The subtraction is the price of rounding down the number of bits and accounting for the uncertainty left in all those smaller groups.
 
-To see what the theorem buys, divide by *n* and count comparisons per input. Each doubling adds **1.270894** to the expression. The subtraction stays at 18. At 2¹⁰⁰ inputs, for instance, the theorem requires at least 109.0894 comparisons per input. Halving the number of possible orders can’t get you to 100, since there are fewer than *nⁿ* orders.
+To see what the theorem buys, divide by *n* and count comparisons per input. Each doubling adds **1.270894** comparisons per card to this lower bound. The subtraction stays at 18. At 2¹⁰⁰ inputs, for instance, the theorem requires at least 109.0894 comparisons per input. Halving the number of possible orders can’t get you to 100, since there are fewer than *nⁿ* orders.
+
+At that scale, counting the orders alone misses at least nine comparisons per input. The waste we saw on move three persists even in the best possible network.
 
 The [1995 result of Kahalé and colleagues](https://research.engineering.nyu.edu/~suel/papers/size.pdf) gave a leading coefficient of 1.12. There’s another number that makes 1.270894 particularly interesting. It’s **1.266435**, and it explains why the coins had to change.
 
@@ -161,4 +194,4 @@ For two independent bits with chance *p* of a one, the chance of disagreement is
 
 The paired experiment changes the very first move. The two outputs start at three eighths and five eighths, and an untouched wire can carry a different score from a used wire. That’s enough to get about **0.004459** points per wire past the old ceiling.
 
-Go back to the eight rows of coins. Cover either input column and both experiments look identical. Four zeros, four ones. You have to uncover the other column to see what changed.
+Cover either input column in the coin experiment and both deals look identical. Four zeros, four ones. The improvement comes from choosing which coins meet, a choice the dealer gets to make because the sorting plan was on the table all along.

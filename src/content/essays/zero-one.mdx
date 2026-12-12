@@ -1,6 +1,6 @@
 ---
-title: Why testing zeros and ones is enough
-description: A four-wire sorting network can be checked in sixteen tries. That includes the cases where the numbers are negative, fractions or a million digits long.
+title: Why zeros and ones are enough to test a sorting network
+description: Four distinct numbers can arrive in 24 different orders. How can just sixteen tests, all of them full of ties, catch every possible sorting error?
 category: Sorting networks
 format: Explorations
 revision: "2026-12-12"
@@ -9,55 +9,60 @@ order: 1
 ---
 
 import Sorter from '../../components/Sorter.astro'
+import Cutoff from '../../components/Cutoff.astro'
 
-Here’s a bug. Give a sorting machine **19, 4, 23, 7** and it returns **4, 19, 7, 23**.
+Suppose someone hands you a little circuit with four inputs and four outputs. The promise is that whatever numbers you feed in, the same four numbers will come out in increasing order.
 
-The smallest and largest numbers made it to the right places. The two in the middle are backwards.
+You could try all 24 arrangements of **1, 2, 3, 4**. That would cover every possible order of four distinct numbers. You’d still have to say something about ties.
 
-Now forget the numbers. Just ask of each one, *is it at least ten?*
+Now try the opposite. Make sure *every* test has a tie. Give each input a zero or a one. There are just sixteen ways to do that, and if the circuit passes all sixteen, it will sort any four numbers.
 
-The answer comes back **no, yes, no, yes**. The mistake is still there.
+Why should sixteen tests tell us what happens in 24 different orders? For an arbitrary computer program this would be a terrible test. A program could work perfectly until it saw a 2. What makes the test conclusive is how the circuit is built.
 
-## The missing comparison
+## What the circuit can do
 
-This machine has four wires. Numbers travel from left to right. At each vertical bar, the smaller of two numbers takes the upper wire and the larger takes the lower one. That bar is a *comparator*.
+A *sorting network* has one wire for each number. Every so often a bar connects two wires. The smaller number leaves on the upper wire, the larger on the lower. That operation is called a *comparator*. The bars stay in the same places whatever the input.
 
-The first two bars sort the top and bottom pairs separately. The smallest number has to be one of the two winners, so the third bar compares them. The fourth compares the two losers to find the biggest. All that’s left is to settle the middle pair.
+One reason to build a sorter this way is that you can run comparisons side by side. While one bar sorts the first two numbers, a second can sort the last two. Neither needs to wait for the other.
 
-Run the sixteen tests below. Then disconnect that last bar to reproduce the bug.
+Here’s a network with five bars. Read from left to right. After those first two comparisons, the third bar compares the two smaller numbers to find the overall minimum. The fourth finds the maximum. That leaves just the middle pair to settle.
+
+Run **Test all 16 inputs**, then **Break the last bar**. This brings up a case where the last comparison matters.
 
 <Sorter />
 
-In the broken machine, 19 gets a 1 and 7 gets a 0. Move the cutoff above 19 and they both get a 0. You’ve lost sight of the mistake, though it’s still there in the numbers.
+With the last bar missing, **19, 4, 23, 7** comes out as **4, 19, 7, 23**. The two middle numbers are backwards.
 
-Any cutoff above 7 and at most 19 will catch it. Even if the offending pair were 7.00001 and 7, a cutoff of 7.00001 would do.
+## How to keep an error and throw away the numbers
 
-Every unsorted list has two neighbors in the wrong order. So there’s always a yes-or-no question that reveals the error.
+Ask of each output, *is it at least ten?* Write 1 for yes and 0 for no. For **4, 19, 7, 23**, the result is **0, 1, 0, 1**. The offending 19 and 7 are still backwards, now as a 1 followed by a 0.
 
-## What if you ask the question first?
+A cutoff of 20 would miss the mistake. Both numbers would become zeros. Any cutoff above 7 and at most 19 catches it.
 
-So far the machine has been sorting ordinary numbers. The zeros and ones appeared only after it finished. To use them as a test, they have to go in at the *beginning*.
+That gives us a way to expose *any* sorting error. Find two neighbors in descending order and use the larger one as the cutoff. Even if they’re 7.00001 and 7, the first gets a 1 and the second gets a 0.
 
-Consider a single working bar and the same two numbers, 19 and 7.
+There’s a gap in the argument. We’ve turned a bad **output** into bits. The sixteen tests put bits into the **input**. Why should those bits ever come out?
 
-Compare them first. Out come 7 and 19. Ask which ones are at least ten and you get **0, 1**.
+## Moving the cutoff through a comparison
 
-Ask first instead. Now **1, 0** goes into the bar. Out comes **0, 1** again.
+Take one bar, with 19 on the upper wire and 7 on the lower. There are two ways to get a pair of bits out of it.
 
-There’s very little that could have happened here. If both numbers are on the same side of ten, the bits are identical. If the numbers straddle ten, the smaller one gets the zero. Either way, you can ask the question before the comparison or after it.
+<Cutoff />
 
-And if you can move the question back through one bar, you can move it back through every bar, all the way to the input.
+With the cutoff at ten, comparing the numbers first gives 7 and 19, which become 0 and 1. Applying the cutoff first gives 1 and 0, which the bar puts in order.
 
-That gives a test for the original bug. Replace **19, 4, 23, 7** with **1, 0, 1, 0**. The broken machine produces **0, 1, 0, 1**, exactly the error you saw at the beginning.
+The two routes agree for a simple reason. When the numbers straddle the cutoff, the smaller one always gets the zero. When they’re on the same side, the two bits are identical and it doesn’t matter which one goes first.
 
-## Sixteen tests
+So the cutoff can move back through a bar without changing the answer. Move it back through the last bar, then the one before that, all the way to the inputs.
 
-Suppose the working machine passed every binary test and still got some list of numbers wrong. Pick a pair of neighbors it got backwards. Use the larger one as the cutoff. You’ve just found a binary test it must have failed.
+For the broken network, the original input **19, 4, 23, 7** becomes **1, 0, 1, 0**. Feed those bits in and out comes **0, 1, 0, 1**. We’ve found the failing test.
 
-That contradiction is the **zero–one principle**. Four wires give two choices each, so all it takes to check this machine is 2 × 2 × 2 × 2 tests.
+## Why sixteen tests settle it
 
-The catch is that every extra wire doubles the count. At 256 wires, even a trillion tests a second would take more than 10⁵⁷ years.
+Suppose a network passed all sixteen tests and still got some list wrong. A cutoff between the two neighbors it reversed would give us a binary input it failed. But we’ve already tried every one.
 
-There’s one more thing worth noticing about bits. If a sorted list contains 23 zeros, you can fill in its first 23 places without seeing it. Everything else is a one. A whole sorted list fits in a single count.
+That’s the **zero–one principle**. It works for any number of wires. And it covers ties from the start.
 
-That observation lets [a much larger sorting network](/essays/twelve-fewer/) get by with just four counts near the end. As for [these five comparisons](https://github.com/sortforge/sortforge/blob/main/data/optimal_sort/Sort_4_5_3.json), a short [argument with four cards](/essays/lower-bound/) shows why you can’t drop any of them.
+There’s a price. Every extra wire doubles the number of tests. For 256 wires even a trillion tests a second would take more than 10⁵⁷ years.
+
+The useful thing about a sorted binary list is how little you need to remember about it. If it contains 23 zeros, you know exactly where they are. In [the network for 256 inputs](/essays/twelve-fewer/), that observation reduces the entire input to the last stage to four small numbers.

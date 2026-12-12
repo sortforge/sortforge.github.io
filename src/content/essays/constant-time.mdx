@@ -1,6 +1,6 @@
 ---
-title: ttsort and djbsort on x86-64
-description: At length 1,024 the gap between ttsort AVX2 and djbsort’s 2026avx2 is 0.02 cycles per integer in one run and 0.81 in another.
+title: Constant-time sorting on x86-64
+description: How much faster is ttsort than djbsort? One set of timings puts them almost level. The same table also shows a 37% saving.
 category: Benchmark note
 format: Engineering
 revision: "2026-12-12"
@@ -12,7 +12,17 @@ import Lanes from '../../components/Lanes.astro'
 import Pace from '../../components/Pace.astro'
 import Bench from '../../components/Bench.astro'
 
-In the [SUPERCOP results](https://github.com/sortforge/ttsort/tree/49f1d96c0bd97bbed4a3ae67acc3cb9d9e19b5c7/bench), ttsort’s AVX2 backend appears twice. It ran alongside the AVX-512 backend in one experiment and on its own against the same competitors in the other. The figures below are for 1,024 signed 32-bit integers.
+A sorting routine can give away information without returning a single key. An early exit for an already sorted array, for example, makes the order of the input observable in the running time.
+
+[ttsort](/ttsort/) and [djbsort](https://sorting.cr.yp.to/) both offer *constant-time* sorting. For a given public length and implementation, changing the keys must leave the sequence of instructions and memory addresses unchanged. The elapsed time can still vary from run to run.
+
+The practical question is how much a caller gains by switching from djbsort to ttsort. At a length of 1,024, the answer depends on whether ttsort can use the wider vector instructions available on some x86-64 processors.
+
+## Where the 37% comes from
+
+Take an array of 1,024 signed 32-bit integers. In the first [SUPERCOP run](https://github.com/sortforge/ttsort/tree/49f1d96c0bd97bbed4a3ae67acc3cb9d9e19b5c7/bench), ttsort used **3.52 cycles per integer** with AVX-512. The faster djbsort implementation used **5.55** with AVX2. That’s 37% fewer cycles for ttsort.
+
+The same run includes a third timing. With both libraries using AVX2, ttsort took **5.53**. Almost the entire gap disappears.
 
 <figure class="comparison">
  <table>
@@ -27,29 +37,29 @@ In the [SUPERCOP results](https://github.com/sortforge/ttsort/tree/49f1d96c0bd97
  <figcaption>Median cycles per integer. Each column comes from a separate run. All four implementations use data-independent control flow and memory access.</figcaption>
 </figure>
 
-In the first run, changing the ttsort backend accounts for 2.01 of the 2.03 cycles separating its fastest result from djbsort’s. The remaining 0.02 cycles amount to less than half a percent.
+The second column of timings comes from a separate run. Here ttsort used about 20% fewer cycles than either djbsort implementation, even though all three used AVX2. The 37% figure describes one particular choice of implementations at one length.
 
-In the AVX2 run, ttsort used about 20% fewer cycles than either djbsort implementation.
+## What the wider instructions buy
 
-## The cost of a compare–exchange
+A sorting network repeatedly compares two keys and writes back the smaller and larger values. The x86 instructions for integer minimum and maximum do this without a conditional branch. Each operates on two vectors of keys, pairing entries in matching positions, called *lanes*.
 
-Both [djbsort](https://sorting.cr.yp.to/) and [ttsort](/ttsort/) handle secret keys. For a fixed public length and implementation, the order of the keys must have no effect on the instruction sequence or the addresses accessed. That rules out an early return for a sorted array.
-
-On x86, signed integer minimum and maximum give a compare–exchange without a conditional branch. With 256-bit operands the pair of instructions handles eight pairs of 32-bit keys. With 512-bit operands it handles sixteen.
+With AVX2, each 256-bit vector holds eight 32-bit keys. AVX-512 fits sixteen. In the figure, the two input rows are vectors and each column is one lane. Two instructions produce both output rows.
 
 <Lanes />
 
-This doubling applies only to pairs already aligned in the same lane. The [256-element kernel](/essays/extra-comparisons/) spends 128 of its 396 source operations rearranging data.
+This doubling only helps with pairs already in matching lanes. In [ttsort’s 256-element routine](/essays/extra-comparisons/), 128 of the 396 source operations move keys into position.
 
-## Longer arrays
+## Where the lead changes hands
 
-For 65,536 keys in the AVX-512 run, ttsort takes 7.85 cycles per key with AVX-512 and 13.43 with AVX2. The two djbsort entries take 14.79 and 14.95.
+At length 16 in the AVX-512 run, djbsort’s `2026avx2` takes 4.50 cycles per key to ttsort’s 4.62. At 32 they tie. At 65,536 the same implementations take 14.79 and 7.85. The chart keeps the djbsort implementation fixed across lengths.
 
 <Pace />
 
-The other benchmark, [sort-research-rs](https://github.com/Voultapher/sort-research-rs), includes vqsort, a vectorized partitioning sort whose execution depends on the keys. On random inputs at length 16,384, the AVX-512 table gives **5.76** for ttsort and **6.89** for vqsort. At the next sampled length, 65,536, the order reverses to **9.40** and **6.39**.
+If the keys are public, there’s a wider choice of algorithms. Google’s vqsort partitions the array according to the values it finds. The **vqsort** tab uses [sort-research-rs](https://github.com/Voultapher/sort-research-rs), a separate benchmark on random inputs.
 
-That reversal occurs only in the AVX-512 table. In the AVX2 table ttsort still leads at the largest size tested, 7.90 against 9.48.
+At 16,384 keys the AVX-512 results favor ttsort, 5.76 cycles per key against 6.89. At the next sampled length, 65,536, vqsort leads, 6.39 against 9.40. In the AVX2 run, ttsort still leads at that length.
+
+For a workload with secret keys, the relevant comparison at 65,536 remains the one with djbsort. Switching to vqsort would change what the program reveals about its input.
 
 ## Measurements
 

@@ -3,18 +3,25 @@ export const HALF = 8
 export const QUARTER_CELLS = HALF * HALF // 64
 
 export const PRESETS = {
+  example: {
+    id: 'example',
+    button: 'Example',
+    label: 'Rows 5, 4, 3',
+    description: 'Twelve zeros split into groups of 5, 3, 2 and 2',
+    lambda: [5, 4, 3, ...Array(SIZE - 3).fill(0)],
+  },
   tight8: {
     id: 'tight8',
     button: 'Staircase',
     label: 'Tight Δ=8',
-    description: 'Maximal staircase: |Δ|=8, 8·7/2 = 28 = min(z₁₁, 64−z₀₀)',
+    description: 'Maximal staircase: |Δ|=8, 8·7/2 = 28 = min(d, 64−a)',
     lambda: [15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0],
   },
   corner5: {
     id: 'corner5',
     button: 'Corner',
     label: 'Corner Δ=5',
-    description: 'Top-left corner: z₁₁ = 10 caps |Δ|=5 (5·4/2 = 10)',
+    description: 'Top-left corner: d = 10 caps |Δ|=5 (5·4/2 = 10)',
     lambda: [9, 8, 7, 6, 5, 4, 3, 2, 1, 0, 0, 0, 0, 0, 0, 0],
   },
   balanced0: {
@@ -28,7 +35,7 @@ export const PRESETS = {
     id: 'skew',
     button: 'Column',
     label: 'Linear Skew',
-    description: '1-wide column: z₀₀−z₀₁ = 8 and z₁₁ = 0 forces |Δ| ≤ 1',
+    description: '1-wide column: a−b = 8 and d = 0 forces |Δ| ≤ 1',
     lambda: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0],
   },
 }

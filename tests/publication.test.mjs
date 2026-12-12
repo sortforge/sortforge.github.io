@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { PRESETS, analyzeYoung } from '../src/lib/young-math.js'
 import { routeFrames } from '../src/lib/signal.js'
 import { replay } from '../src/lib/kernel.js'
 import { wire, boardStates } from '../src/lib/board.js'
@@ -64,4 +65,33 @@ test('the hero network sorts all 120 permutations', () => {
     assert.deepEqual(routeFrames(values).at(-1), [1, 2, 3, 4, 5])
   }
   permute([], [1, 2, 3, 4, 5])
+})
+
+test('the 256-input example sorts, but shaving one zero off the second list breaks the merger', () => {
+  const { z00, z01, z10, z11 } = analyzeYoung(PRESETS.example.lambda)
+  assert.deepEqual([z00, z01, z10, z11], [5, 3, 2, 2])
+  function merge(a, b, c, d) {
+    const counts = [a, c, b, d]
+    const bits = seq.map((i) => Number(Math.floor(i / 4) >= counts[i % 4]))
+    for (const [u, v] of network.slice(2804)) {
+      if (bits[u] > bits[v]) [bits[u], bits[v]] = [bits[v], bits[u]]
+    }
+    return bits
+  }
+  assert.ok(sorted(merge(z00, z01, z10, z11)))
+  const failed = merge(z00, z01 - 1, z10, z11)
+  assert.deepEqual(
+    seq.filter((i) => failed[i] > failed[i + 1]),
+    [10],
+  )
+})
+
+test('the lane example follows 53 through the comparison and shows the first shuffle', () => {
+  const input = seq.map((i) => (i * 139 + 53) % 256)
+  const frames = replay(input, ops)
+  assert.deepEqual([input[0], input[208]], [53, 37])
+  assert.deepEqual([frames[1][0], frames[1][208]], [37, 53])
+  assert.deepEqual(frames[60].slice(0, 5), [5, 0, 11, 6, 1])
+  assert.deepEqual(frames[60].slice(240, 242), [245, 240])
+  assert.deepEqual(frames[61].slice(240, 242), [240, 245])
 })

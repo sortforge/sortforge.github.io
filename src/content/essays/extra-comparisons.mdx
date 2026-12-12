@@ -1,6 +1,6 @@
 ---
 title: Sorting 256 integers with AVX-512
-description: The smallest SortForge network uses 3,639 comparisons. The routine in ttsort uses 4,288. All 649 extra comparisons come after the columns are sorted.
+description: The sorting routine in ttsort uses 649 more comparisons than the smallest circuit in the SortForge archive. What would it take to use the smaller circuit instead?
 category: Implementation note
 format: Engineering
 revision: "2026-12-12"
@@ -11,21 +11,31 @@ order: 5
 import Kernel from '../../components/Kernel.astro'
 import Timing from '../../components/Timing.astro'
 
-[ttsort’s 256-element kernel](https://github.com/sortforge/ttsort/blob/49f1d96c0bd97bbed4a3ae67acc3cb9d9e19b5c7/src/ttsort_avx512.c#L537-L662) compares elements 0 and 208 before it compares any neighbors. The two integers are 832 bytes apart, but they occupy the same lane in different registers.
+The inner loop of a vector sort can compare sixteen pairs of integers at once. How much does it matter which sixteen pairs?
 
-## Register layout
+In a *sorting network*, all the pairs of array positions are chosen in advance. Each comparison puts the smaller key first and the larger one second. The same sequence has to sort every input.
 
-The input fills sixteen registers, each holding sixteen signed 32-bit integers. A vector minimum and maximum compare two rows, lane by lane. The first 60 such pairs sort all sixteen columns.
+SortForge has [a network for 256 keys](/essays/twelve-fewer/) that does this in **3,639 comparisons**. The [AVX-512 routine in ttsort](https://github.com/sortforge/ttsort/blob/49f1d96c0bd97bbed4a3ae67acc3cb9d9e19b5c7/src/ttsort_avx512.c#L537-L662) uses **4,288**. A substitution would cut the comparison count by 15%.
 
-Operation 61 swaps adjacent lanes in row 15. Operation 62 compares that row with row 0. This is the first exchange between even and odd columns.
+The difficulty is getting the right pairs together. In this routine the first two keys ttsort compares are 832 bytes apart. Comparing neighbors would take an extra instruction.
+
+## Why positions 0 and 208 go together
+
+An AVX-512 register holds sixteen 32-bit integers. Arrange the input as sixteen rows, one register per row. Each column is a *lane*. Position 0 starts the first row. Position 208 starts row 13. Both are in lane 0.
+
+A vector minimum and a vector maximum compare the two rows in just two instructions. Lane 0 compares the keys at positions 0 and 208, lane 1 compares positions 1 and 209, and so on. The keys at positions 0 and 1 occupy different lanes. One of them would have to move first.
+
+In the trace below, position 0 holds **53** and position 208 holds **37**. At the first comparison, 53 moves down thirteen rows without leaving its column.
 
 <Kernel />
 
-The [3,639-comparator network](/essays/twelve-fewer/) starts with the same sixteen column sorts. The two designs diverge at the first permutation.
+At **Columns sorted**, the top row starts **5, 0, 11, 6, 1**. Those are the minima of five different columns. The zero belongs at the very start of the array, but no sequence of comparisons between whole rows can move it there.
 
-## Instruction selection
+The first shuffle swaps neighbors in row 15. The next comparison pairs that row with row 0. Keys that started in even columns can finally meet keys from odd columns.
 
-For rows 0 and 13, the [disassembly](/experiment/kernel.txt) shows three instructions interleaved with other work.
+## Counting instructions
+
+Both networks spend their first 960 comparisons sorting the columns. For ttsort that takes 60 pairs of vector instructions. Here’s the first pair and its input load, with unrelated instructions omitted.
 
 <div class="assembly">
 <pre>8647  vmovdqu32 zmm6, [rdi]
@@ -33,16 +43,22 @@ For rows 0 and 13, the [disassembly](/experiment/kernel.txt) shows three instruc
 8662  vpminsd   zmm12, zmm6, [rdi+0x340]</pre>
 </div>
 
-Both instructions read row 13 directly from memory. Across the kernel, 268 calls to `MINMAX` compile to 268 vector minima and 268 maxima. The other 128 operations in the [source trace](/experiment/trace.json) rearrange the keys.
+The offset `0x340` is 832 bytes. Both instructions read row 13 from memory. The [full disassembly](/experiment/kernel.txt) contains 268 vector minima and 268 maxima. That accounts for all 268 × 16 = 4,288 comparisons. The [source trace](/experiment/trace.json) also contains 128 operations that rearrange keys.
 
-## Eight arrays in parallel
+To compare the two networks on equal terms, it helps to find a layout where neither needs a shuffle.
 
-For a batch of eight arrays, a different layout eliminates cross-lane shuffles. Vector *i* holds key *i* from each array. Every comparator then acts on two whole vectors. The cost is storage for 256 vectors and a transpose at each end.
+## One array per lane
 
-The same generator produced scalar and eight-lane AVX2 code for both networks. The timings exclude transposition.
+Suppose eight arrays arrive together. Store the first key of every array in one vector, all eight second keys in another, and so on. A comparison of positions 0 and 208 now takes vectors 0 and 208. The same layout works for positions 0 and 1, or any other pair. Each lane sorts a separate array.
+
+The tradeoff is storage. The layout needs 256 vectors, far more than fit in registers. It also costs time to interleave the arrays.
+
+The following experiment uses **AVX2**, which fits eight keys per vector. One generator compiled each network twice, once for a single array with scalar operations and once for eight interleaved arrays. The last row is ttsort’s own AVX2 routine.
 
 <Timing />
 
-The smaller network took 1,944 ns for a single array. In batches of eight it averaged 173 ns per array. The library’s AVX2 routine took 176 ns for a single contiguous array, with no packing required.
+The smaller network won both comparisons under the same generator. For a single array it took 1,944 ns against 2,664. With eight arrays already interleaved, it took 173 ns per array against 352.
+
+The library took 176 ns for **one ordinary array**. Matching that rate with the smaller network required eight arrays and excluded the time to interleave them. The open problem for AVX-512 is how to fit the smaller network’s merge into sixteen rows.
 
 [Measurements](/experiment/results.csv) · [Generator](/experiment/run.py) · [Harness](/experiment/bench.c)

@@ -30,13 +30,13 @@ Set `draft: false` to include the article. The home page lists essays by descend
 
 Plain Markdown works too. To add interactive figures in MDX, put their tags on separate lines.
 
-| Essay                                     | Figures                                                                     |
-| ----------------------------------------- | --------------------------------------------------------------------------- |
-| Why testing zeros and ones is enough      | `<Sorter />`                                                                |
-| Four moves won’t sort four cards          | `<Orders />`, `<Coins />`, `<Potential />`, `<FirstBit />`, `<Butterfly />` |
-| A 3,639-comparator network for 256 inputs | `<Passage />`, `<Young />`, `<Domino />`, `<GateTable />`                   |
-| ttsort and djbsort on x86-64              | `<Lanes />`, `<Pace />`, `<Bench />`                                        |
-| Sorting 256 integers with AVX-512         | `<Kernel />`, `<Timing />`                                                  |
+| Essay                                                   | Figures                                                                     |
+| ------------------------------------------------------- | --------------------------------------------------------------------------- |
+| Why zeros and ones are enough to test a sorting network | `<Sorter />`, `<Cutoff />`                                                  |
+| How few comparisons can a sorting network use?          | `<Orders />`, `<Coins />`, `<Potential />`, `<FirstBit />`, `<Butterfly />` |
+| A 3,639-comparator network for 256 inputs               | `<Passage />`, `<Young />`, `<Domino />`, `<GateTable />`                   |
+| Constant-time sorting on x86-64                         | `<Lanes />`, `<Pace />`, `<Bench />`                                        |
+| Sorting 256 integers with AVX-512                       | `<Kernel />`, `<Timing />`                                                  |
 
 Use each figure once per article. Import the figures in the MDX file that uses them. Level-two headings make the table of contents.
 

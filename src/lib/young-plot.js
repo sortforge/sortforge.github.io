@@ -21,10 +21,10 @@ export const GRID8 = Object.freeze({
 })
 
 export const QUARTERS = Object.freeze([
-  Object.freeze({ key: '00', label: 'M₀₀', parity: '(0,0)', a: 0, b: 0 }),
-  Object.freeze({ key: '01', label: 'M₀₁', parity: '(0,1)', a: 0, b: 1 }),
-  Object.freeze({ key: '10', label: 'M₁₀', parity: '(1,0)', a: 1, b: 0 }),
-  Object.freeze({ key: '11', label: 'M₁₁', parity: '(1,1)', a: 1, b: 1 }),
+  Object.freeze({ key: '00', label: 'a', parity: '(0,0)', a: 0, b: 0 }),
+  Object.freeze({ key: '01', label: 'b', parity: '(0,1)', a: 0, b: 1 }),
+  Object.freeze({ key: '10', label: 'c', parity: '(1,0)', a: 1, b: 0 }),
+  Object.freeze({ key: '11', label: 'd', parity: '(1,1)', a: 1, b: 1 }),
 ])
 
 // Corner plot geometry: x = min(z11, 64 - z00) in [0, 32], y = |Δ| in [0, 8]

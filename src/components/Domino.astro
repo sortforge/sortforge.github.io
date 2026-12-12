@@ -1,11 +1,11 @@
 ---
-const cells = [11, 10, 9, 8, 5, 4, 3, 2, 2, 2, 1, 1]
+const cells = [7, 6, 3, 2, 1]
 ---
 
 <figure class="lab domino">
   <div class="game">
     <svg
-      viewBox="-4 -4 368 368"
+      viewBox="-4 -4 218 158"
       role="img"
       aria-label="A staircase with a removable two-square domino outlined in red"
     >
@@ -31,7 +31,7 @@ const cells = [11, 10, 9, 8, 5, 4, 3, 2, 2, 2, 1, 1]
         <i></i>White<strong></strong>
       </div>
       <div class="lead">
-        Black leads by <b>4</b>
+        Black leads by <b>3</b>
       </div>
       <div class="actions">
         <button class="lab-btn">Remove one</button>
@@ -40,7 +40,7 @@ const cells = [11, 10, 9, 8, 5, 4, 3, 2, 2, 2, 1, 1]
     </div>
   </div>
   <figcaption aria-live="polite">
-    Rim dominoes in a diagram with Δ = 4. Each removal eliminates one black and one white square.
+    The outline marks a domino that can come off the edge. Black leads by three throughout.
   </figcaption>
 </figure>
 <script>
@@ -49,7 +49,10 @@ const cells = [11, 10, 9, 8, 5, 4, 3, 2, 2, 2, 1, 1]
     const [r, c] = el.dataset.square!.split('-').map(Number)
     return { el, r, c }
   })
-  const start = Array.from({ length: 12 }, (_, i) => pieces.filter((p) => p.r === i).length)
+  const start = Array.from(
+    { length: 1 + Math.max(...pieces.map((p) => p.r)) },
+    (_, i) => pieces.filter((p) => p.r === i).length,
+  )
   let rows = start.slice()
   const outline = root.querySelector('[data-pick]')!,
     caption = root.querySelector('figcaption')!,
@@ -89,7 +92,7 @@ const cells = [11, 10, 9, 8, 5, 4, 3, 2, 2, 2, 1, 1]
     remove.textContent = next ? 'Remove one' : 'Start over'
     caption.textContent = next
       ? original
-      : 'The 2-core for Δ = 4 has 28 squares. Six black squares, marked in orange, occupy lower-right tile corners.'
+      : 'The remaining rows have lengths 5, 4, 3, 2, 1. Three lower-right tile corners are marked in orange.'
     outline.setAttribute('visibility', next ? 'visible' : 'hidden')
     if (next) {
       for (const [k, v] of Object.entries({

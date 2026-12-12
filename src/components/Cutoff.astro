@@ -1,0 +1,116 @@
+<figure class="lab cutoff">
+  <div class="setting">
+    <label for="pair-cut">Cutoff</label>
+    <input id="pair-cut" type="range" min="5" max="21" value="10" />
+    <output for="pair-cut">10</output>
+  </div>
+  <div class="routes">
+    <div>
+      <span>Start</span>
+      <strong>19, 7</strong>
+    </div>
+    <div>
+      <span>Compare</span>
+      <strong>7, 19</strong>
+    </div>
+    <div>
+      <span>Cut</span>
+      <strong data-after>0, 1</strong>
+    </div>
+    <div>
+      <span>Start</span>
+      <strong>19, 7</strong>
+    </div>
+    <div>
+      <span>Cut</span>
+      <strong data-before>1, 0</strong>
+    </div>
+    <div>
+      <span>Compare</span>
+      <strong data-result>0, 1</strong>
+    </div>
+  </div>
+  <figcaption aria-live="polite">Both routes give 0, 1. Only 19 reaches the cutoff.</figcaption>
+</figure>
+<script>
+  const figure = document.querySelector<HTMLElement>('.cutoff')!
+  const slider = figure.querySelector('input')!
+  function update() {
+    const cut = Number(slider.value)
+    const bits = (n: number) => Number(n >= cut)
+    const after = [7, 19].map(bits)
+    const before = [19, 7].map(bits)
+    figure.querySelector('output')!.value = String(cut)
+    figure.querySelector('[data-after]')!.textContent = after.join(', ')
+    figure.querySelector('[data-before]')!.textContent = before.join(', ')
+    figure.querySelector('[data-result]')!.textContent = before.toSorted().join(', ')
+    const reason =
+      cut > 19
+        ? 'Neither number reaches the cutoff.'
+        : cut <= 7
+          ? 'Both numbers reach the cutoff.'
+          : 'Only 19 reaches the cutoff.'
+    figure.querySelector('figcaption')!.textContent =
+      'Both routes give ' + after.join(', ') + '. ' + reason
+  }
+  slider.oninput = update
+  update()
+</script>
+<style>
+  .cutoff {
+    max-width: 680px;
+  }
+  .setting {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-weight: 550;
+    padding-block: 12px;
+  }
+  input {
+    min-width: 0;
+    flex: 1;
+    accent-color: var(--red);
+  }
+  output {
+    font: 500 17px var(--mono);
+    width: 2ch;
+    text-align: right;
+  }
+  .routes {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    background: var(--ink);
+    color: var(--paper);
+  }
+  .routes div {
+    display: grid;
+    text-align: center;
+    padding: 18px 0;
+    gap: 6px;
+    position: relative;
+  }
+  .routes div:nth-child(n + 4) {
+    border-top: 1px solid #fff4;
+  }
+  .routes div:not(:nth-child(3n))::after {
+    content: '';
+    position: absolute;
+    top: 61%;
+    right: -2%;
+    width: 7px;
+    height: 7px;
+    border: solid #fff9;
+    border-width: 1.5px 1.5px 0 0;
+    transform: rotate(45deg);
+  }
+  .routes span {
+    font-size: clamp(13px, 2.1vw, 16px);
+  }
+  .routes strong {
+    font: 500 clamp(20px, 4vw, 32px) var(--mono);
+  }
+  .routes div:nth-child(3n) {
+    color: var(--yellow);
+  }
+</style>

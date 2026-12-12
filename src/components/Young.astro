@@ -14,7 +14,7 @@ import {
   quarterAriaLabel,
 } from '../lib/young-plot.js'
 
-const init = analyzeYoung(PRESETS.tight8.lambda)
+const init = analyzeYoung(PRESETS.example.lambda)
 const initStair16 = buildStaircasePath(init.lambda, GRID16.cell, GRID16.origin, GRID16.origin)
 const { parabolaD, forbiddenD, tightLattice } = buildCornerPlotGeometry()
 
@@ -34,7 +34,7 @@ const evenTicks = halfIndices.map((i) => i * 2)
           type="button"
           class="y-btn"
           data-preset={p.id}
-          aria-pressed={p.id === 'tight8' ? 'true' : 'false'}
+          aria-pressed={p.id === 'example' ? 'true' : 'false'}
           title={p.description}
         >
           {p.button}
@@ -276,28 +276,28 @@ const evenTicks = halfIndices.map((i) => i * 2)
         </span>
       </div>
       <div class="y-stat">
-        <span class="y-k">z₀₀−z₀₁</span>
+        <span class="y-k">a−b</span>
         <span class="y-v">
           <strong data-m="s00_01">{init.skews.s00_01}</strong>
           <span class="y-cap">≤8</span>
         </span>
       </div>
       <div class="y-stat">
-        <span class="y-k">z₀₀−z₁₀</span>
+        <span class="y-k">a−c</span>
         <span class="y-v">
           <strong data-m="s00_10">{init.skews.s00_10}</strong>
           <span class="y-cap">≤8</span>
         </span>
       </div>
       <div class="y-stat">
-        <span class="y-k">z₀₁−z₁₁</span>
+        <span class="y-k">b−d</span>
         <span class="y-v">
           <strong data-m="s01_11">{init.skews.s01_11}</strong>
           <span class="y-cap">≤8</span>
         </span>
       </div>
       <div class="y-stat">
-        <span class="y-k">z₁₀−z₁₁</span>
+        <span class="y-k">c−d</span>
         <span class="y-v">
           <strong data-m="s10_11">{init.skews.s10_11}</strong>
           <span class="y-cap">≤8</span>
@@ -330,7 +330,7 @@ const evenTicks = halfIndices.map((i) => i * 2)
           </span>
           <span class="y-fop">≤</span>
           <span class="y-fpart">
-            <span class="y-fsym">min(z₁₁, 64−z₀₀)</span>
+            <span class="y-fsym">min(d, 64−a)</span>
             <span class="y-feq">=</span>
             <strong class="y-fnum" data-m="rhs">
               {init.rhs}
@@ -339,10 +339,10 @@ const evenTicks = halfIndices.map((i) => i * 2)
         </div>
         <div class="y-subvals">
           <span>
-            z₁₁ = <strong data-m="z11">{init.z11}</strong>
+            d = <strong data-m="z11">{init.z11}</strong>
           </span>
           <span>
-            64−z₀₀ = <strong data-m="z00Comp">{init.z00Comp}</strong>
+            64−a = <strong data-m="z00Comp">{init.z00Comp}</strong>
           </span>
           <span>
             notches = <strong data-m="notchCount">{init.notches.length}</strong>
@@ -458,7 +458,7 @@ const evenTicks = halfIndices.map((i) => i * 2)
               </text>
             ))}
             <text class="y-axis-lbl" x={(PLOT.left + PLOT.right) / 2} y="150" text-anchor="middle">
-              min(z₁₁, 64−z₀₀)
+              min(d, 64−a)
             </text>
           </g>
 

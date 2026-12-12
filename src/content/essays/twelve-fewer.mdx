@@ -1,6 +1,6 @@
 ---
 title: A 3,639-comparator network for 256 inputs
-description: The network saves twelve comparisons over Van Voorhis’s 1974 construction. All twelve come out of the final merge.
+description: The last stage has to merge four sorted lists. Twelve comparisons disappear once we know which four lists can arrive together.
 category: Research note
 format: Research
 revision: "2026-12-12"
@@ -13,46 +13,64 @@ import Passage from '../../components/Passage.astro'
 import Young from '../../components/Young.astro'
 import Domino from '../../components/Domino.astro'
 
-There’s a short counterexample to the last 835 comparators of this network. Feed the merger four sorted binary lists of length 64, containing **5, 2, 2 and 2 zeros** respectively. On output, wire 10 carries a one and wire 11 carries a zero. Wires are numbered from zero.
+In 1974, David Van Voorhis gave a fixed sequence of 3,651 comparisons that sorts any list of 256 numbers. Each comparison names two positions and puts the smaller value in the first. Such a sequence is called a *sorting network*. The same sequence has to work for every input, including a list that’s already sorted.
 
-The first 2,804 comparators can never produce those four lists. The reason is a restriction on the shapes of Young diagrams. It’s strong enough to rule out hundreds of similar failures, and cheap enough to use during a search.
+The [SortForge network](/records/?id=Sort_256_3639_41) keeps the first 2,804 comparisons. By then the numbers have been divided into four sorted lists of 64. What remains is to merge them into one.
 
-## The construction
-
-As in Van Voorhis’s construction, the first two stages sort the columns and then the rows of a 16 × 16 array. The third stage separates the array into four 8 × 8 subarrays by row and column parity and sorts each one. The final stage merges the four resulting lists.
+Van Voorhis spent 847 comparisons on that merge. The new design uses **835**. As a general-purpose merger it has a bug. The proof that the full sorting network works comes down to explaining why the first 2,804 comparisons can never trigger it.
 
 <GateTable />
 
-Each 16-input sort costs 60 comparisons. Each 8 × 8 subarray already has sorted rows and columns, so a 221-comparator merger suffices. The last stage has depth 10. The [full network](/records/?id=Sort_256_3639_41) has depth 41.
+## Where the four lists come from
+
+Arrange the input in a 16 × 16 square. First sort the columns from top to bottom, then the rows from left to right. The columns stay sorted. That fact is easier to see if we follow just the values below a cutoff.
+
+The fourth view in the figure, **Binary projection**, marks every value below the cutoff with a yellow dot. After the column sorts, each dot has another directly above it unless it’s already at the top. Each row therefore has at least as many dots as the row below. Sorting the rows pushes the dots to the left, where they form a staircase.
 
 <Passage />
 
-## The inputs to the merger
+The staircase holds for every cutoff. A reversed pair in a column would break it at a cutoff between the two values. This is the [zero–one principle](/essays/zero-one/) applied to the square.
 
-By the [zero–one principle](/essays/zero-one/), binary inputs suffice. Once the columns are sorted, the number of zeros per row is nonincreasing from top to bottom. Sorting the rows packs those zeros to the left. Their positions form a Young diagram.
+Now divide the square into 2 × 2 tiles. Collect the top-left entry of every tile into one 8 × 8 array. Do the same for the other three corners. Each array inherits sorted rows and columns. Another 221 comparisons per array turn it into a sorted list.
 
-There are 601,080,390 such diagrams in a 16 × 16 square. After the third stage, only four numbers survive. Write them as *a, b, c, d*, the zero counts in the upper left, upper right, lower left and lower right positions of the 2 × 2 tiles. Exactly **24,968** distinct quadruples occur.
+## Four numbers describe the whole merge
+
+To check the whole network, we can work with zeros and ones. Any sorting error would survive at some cutoff between the two numbers that came out backwards. Call a dot a zero and an empty cell a one. A sorted list of 64 bits with five zeros has only one possible form. The five zeros come first, followed by 59 ones. So the merger’s entire input is specified by four zero counts.
+
+Write *a, b, c, d* for the counts from the top-left, top-right, bottom-left and bottom-right corners, in that order. The diagram starts with three rows of lengths **5, 4, 3**. The first and third rows contribute five top-left corners and three top-right corners. The second row contributes two of each bottom corner. The counts are **(5, 3, 2, 2)**.
 
 <Young />
 
-The four differences *a − b*, *a − c*, *b − d* and *c − d* all lie between 0 and 8. These inequalities alone admit 27,873 quadruples. The counterexample (5, 2, 2, 2) satisfies all four. It even meets the older corner bound *a ≤ b + c + 1* with equality.
+Here’s the bug. Reduce just the second count by one. Given **(5, 2, 2, 2)**, the new merger leaves a one immediately before a zero on output wires 10 and 11, counting from zero.
+
+What would the staircase have to look like? Try removing the last colored square in the third row of the figure. That removes a *top-left* corner. The counts become (4, 3, 2, 2).
+
+That rules out one attempt. To rule out every possible staircase, it helps to change the coloring.
 
 ## The missing zero
 
-Color the diagram as a chessboard with a black square at the upper left. The excess of black over white is Δ = *a − b − c + d*. Removing a domino from the rim preserves Δ. When no further domino can be removed, the remaining rows decrease in length by exactly one. This staircase is the diagram’s 2-core.
+Color the occupied cells as a chessboard with black at the top left. In each tile, the two diagonal corners count as black. So black’s lead over white is **Δ = a − b − c + d**. The failing input would give black a lead of **5 − 2 − 2 + 2 = 3**.
+
+A domino covers one square of each color. Removing one from the edge leaves the lead unchanged. The diagram below starts with a larger shape that has the same lead of three. Each removal keeps the rows flush left and in decreasing order, allowing ties.
 
 <Domino />
 
-For the counterexample, Δ = 3. The core must have row lengths 5, 4, 3, 2, 1. In the second row there are two lower-right tile corners, and in the fourth row there is one more. All three belong to the original diagram. Hence *d* must be at least three. The proposed lists have only two.
+What shape is left when no domino fits? No two neighboring rows can have equal length, or a vertical domino could come off the end of the last two equal rows. No row can stick out two squares beyond the next, or a horizontal domino could come off. That includes the bottom row, with an empty row beneath it.
 
-In general, for *k* = |Δ| the staircase forces at least *k(k − 1)/2* zeros into the lower-right class. Applying the same argument to the rotated complement gives the same lower bound on *64 − a*.
+So the remaining shape must be a perfect staircase. With an even number of rows, white would lead. With an odd number, every row ends in a black square. Each odd-length row gives black one extra square. A lead of three therefore requires three odd rows, giving lengths **5, 4, 3, 2, 1**. This is the diagram’s *2-core*.
 
-## Search and verification
+The three orange squares are the lower-right corners of tiles. Two lie in the second row, one in the fourth. All three had to be present in the original diagram. That forces *d* to be at least three. **The failing input has only two.**
 
-The quadratic bound leaves 25,017 quadruples. A further diagonal-chain inequality would remove the last 49 unreachable cases. The search kept all 49, which let the verifier dispense with that inequality.
+## From one failure to a sorting network
 
-Starting from a periodic merger of size 867, the search deleted comparators, replaced pairs by single comparators and used a SAT solver to resynthesize small regions. Each change preserved symmetry under a half turn. The resulting 835-comparator merger sorts all 25,017 cases.
+For a lead of magnitude *k*, the same count of corners gives at least *k(k − 1)/2* zeros in the lower-right class. Rotate the board by half a turn and exchange zeros with ones. The same bound now applies to *64 − a*.
 
-Running that same merger on all 27,873 quadruples allowed by the four difference bounds produces **940 failures**. The linear corner bounds exclude 384 of them. The remaining 556 include (5, 2, 2, 2). The linear tests alone would have rejected this merger.
+To see how much this buys us, go back to a single row of tiles. Every top-right zero has a top-left zero beside it. Only the last top-left zero in the row can lack a partner. With eight rows of tiles, *a* can exceed *b* by at most eight. The same argument puts *a − c*, *b − d* and *c − d* between zero and eight as well.
 
-The [enumeration script](/experiment/merger.py) runs directly on the [published comparator list](/networks/Sort_256_3639_41.json). The [paper, §3](/papers/main.pdf) gives the layer counts and the [Lean proof](https://github.com/sortforge/sortforge/blob/main/proofs/YoungCornerSort.lean) certifies the construction. Whether 3,638 comparators suffice is open.
+Our failing example passes all four tests. So do 27,872 other inputs. The corner argument reduces that set to **25,017**. Only 24,968 actually occur. Keeping the extra 49 makes the proof simpler.
+
+The search began with a different design, a regular pattern of 867 comparisons. It removed individual comparisons, replaced pairs by single comparisons and used a SAT solver to redesign small sections. To accept a change, it was enough to check those 25,017 inputs.
+
+The 835-comparator result passes every one. On the larger test set it fails 940 times. Even the older linear corner tests leave 556 of those failures unexplained, including (5, 2, 2, 2). Without the sharper bound, the search would have thrown this circuit away.
+
+The [full network](/records/?id=Sort_256_3639_41) has 3,639 comparators in 41 parallel layers. The [paper, §3](/papers/main.pdf) and [Lean proof](https://github.com/sortforge/sortforge/blob/main/proofs/YoungCornerSort.lean) give the construction. The [enumeration script](/experiment/merger.py) reproduces the failures from the [comparator list](/networks/Sort_256_3639_41.json).

@@ -82,7 +82,7 @@ const ops = JSON.parse(readFileSync('public/experiment/trace.json', 'utf8'))
       index < 0 ? 'Choose 0 to 255' : 'Register v' + (index >> 4) + ' · lane ' + (index % 16)
     values.forEach((v: number, i: number) => {
       const g = cells[v],
-        active = i >> 4 === a || i >> 4 === b
+        active = pos === 60 ? i < 16 : i >> 4 === a || i >> 4 === b
       g.style.transform = 'translate(' + (i % 16) * 40 + 'px,' + (i >> 4) * 40 + 'px)'
       g.classList.toggle('tracked', i === index)
       g.classList.toggle('dim', pos > 0 && pos < 396 && !active && i !== index)
@@ -102,19 +102,23 @@ const ops = JSON.parse(readFileSync('public/experiment/trace.json', 'utf8'))
       pos === 396
         ? 'All 256 keys are in order across consecutive registers.'
         : pos === 60
-          ? 'Each column is sorted independently.'
-          : !pos
-            ? 'Sixteen signed 32-bit keys per register.'
-            : kind === 'minmax'
-              ? 'The smaller of each pair lands in v' + a + '. The larger lands in v' + b + '.'
-              : (
-                  {
-                    EO: 'Separate even and odd lanes within each four-lane block.',
-                    Q128: 'Separate alternating groups of four lanes.',
-                    U64: 'Interleave pairs of lanes from the two rows.',
-                    H256: 'Collect the low halves together and the high halves together.',
-                  } as any
-                )[kind] || 'Reverse each group of ' + kind.slice(7) + ' neighbors in the row.'
+          ? 'Each column is sorted. The top row starts 5, 0, 11, 6, 1.'
+          : pos === 1
+            ? 'In lane 0, the smaller key 37 takes the place of 53.'
+            : pos === 61
+              ? 'The bottom row swaps adjacent lanes. Watch 245 and 240.'
+              : !pos
+                ? 'Sixteen signed 32-bit keys per register.'
+                : kind === 'minmax'
+                  ? 'The smaller of each pair lands in v' + a + '. The larger lands in v' + b + '.'
+                  : (
+                      {
+                        EO: 'Separate even and odd lanes within each four-lane block.',
+                        Q128: 'Separate alternating groups of four lanes.',
+                        U64: 'Interleave pairs of lanes from the two rows.',
+                        H256: 'Collect the low halves together and the high halves together.',
+                      } as any
+                    )[kind] || 'Reverse each group of ' + kind.slice(7) + ' neighbors in the row.'
     root.querySelector('.scrub span')!.textContent = pos + ' / ' + ops.length
     picks.forEach((p) => p.setAttribute('aria-pressed', String(Number(p.dataset.jump) === pos)))
     prev.disabled = !pos

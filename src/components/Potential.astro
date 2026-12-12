@@ -14,7 +14,7 @@ const curve = Array.from({ length: 301 }, (_, i) =>
       <strong data-chance>50%</strong>
     </div>
     <div>
-      <span>Work left on this wire</span>
+      <span>Score on this wire</span>
       <strong data-work>{h(0.5).toFixed(4)}</strong>
     </div>
   </div>
@@ -42,9 +42,17 @@ const curve = Array.from({ length: 301 }, (_, i) =>
     <span>Even odds</span>
     <span>Always 1</span>
   </div>
+  <div class="deals">
+    <button data-chance-value="250" aria-pressed="false">
+      Independent · ¼
+    </button>
+    <button data-chance-value="375" aria-pressed="false">
+      Paired · ⅜
+    </button>
+  </div>
   <figcaption>
-    Move the slider to read the curve used in the proof. A wire that has already been compared gets
-    the score shown here. An untouched wire starts a little higher, at 1.270894.
+    Choose a deal to see the score on the smaller output of the first comparison. The larger output
+    is equally far from the center and has the same score.
   </figcaption>
 </figure>
 <script>
@@ -53,7 +61,11 @@ const curve = Array.from({ length: 301 }, (_, i) =>
   const h = makePotential(knots),
     root = document.querySelector('[data-potential]')!
   const range = root.querySelector('input')!
-  range.oninput = () => {
+  const deals = root.querySelectorAll<HTMLButtonElement>('[data-chance-value]')
+  function updateScore() {
+    deals.forEach((button) =>
+      button.setAttribute('aria-pressed', String(button.dataset.chanceValue === range.value)),
+    )
     const p = +range.value / 1000,
       x = 30 + p * 600,
       y = 280 - h(p) * 186
@@ -64,8 +76,34 @@ const curve = Array.from({ length: 301 }, (_, i) =>
     root.querySelector('[data-chance]')!.textContent = +range.value / 10 + '%'
     range.setAttribute('aria-valuetext', +range.value / 10 + ' percent')
   }
+  range.oninput = updateScore
+  deals.forEach((button) => {
+    button.onclick = () => {
+      range.value = button.dataset.chanceValue!
+      updateScore()
+    }
+  })
+  updateScore()
 </script>
 <style>
+  .deals {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 24px;
+  }
+  button {
+    background: transparent;
+    border: 1px solid var(--ink);
+    color: var(--ink);
+    padding: 10px clamp(8px, 2vw, 15px);
+    font: 500 clamp(13px, 2vw, 16px) var(--sans);
+    cursor: pointer;
+  }
+  button[aria-pressed='true'] {
+    background: var(--ink);
+    color: var(--paper);
+  }
   .potential {
     max-width: 680px;
     padding: 24px 0;

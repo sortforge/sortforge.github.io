@@ -366,7 +366,7 @@ export function mountYoungWidget(root) {
   mountedRoots.add(root)
 
   const state = {
-    lambda: PRESETS.tight8.lambda.slice(),
+    lambda: PRESETS.example.lambda.slice(),
     showNotches: false,
     dragMode: null,
     lastCellKey: '',

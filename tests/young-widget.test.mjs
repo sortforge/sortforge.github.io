@@ -131,7 +131,7 @@ test('notch layout, formatting helpers, and preset labels stay consistent', () =
   assert.equal(formatDelta(-3), '-3')
   assert.equal(formatBadge(tight), 'TIGHT')
   assert.equal(formatBadge(analyzeYoung(PRESETS.balanced0.lambda)), 'SLACK 28')
-  assert.equal(quarterAriaLabel(QUARTERS[0], 36), 'Quarter M₀₀ (0,0), 36 of 64 zeros')
+  assert.equal(quarterAriaLabel(QUARTERS[0], 36), 'Quarter a (0,0), 36 of 64 zeros')
   assert.ok(
     formatAnnouncement(tight).includes('Delta 8. Bound 28 less than or equal to 28, tight.'),
   )

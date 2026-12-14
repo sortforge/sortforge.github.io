@@ -1,6 +1,7 @@
 ---
 import Page from '../layouts/Page.astro'
 import Records from '../components/Records.astro'
+import { counts } from '../data/records-catalog.json'
 ---
 
 <Page
@@ -11,9 +12,9 @@ import Records from '../components/Records.astro'
   <div class="shell archive">
     <h1>Network records</h1>
     <p>
-      The archive contains 34 sorting networks and 34 median networks. Size counts comparators and
-      depth counts parallel layers. Each entry gives an upper bound. Optimality remains open for
-      many sizes.
+      The archive contains {counts.sorting} sorting networks and {counts.median} median networks.
+      Size counts comparators and depth counts parallel layers. Each entry gives an upper bound.
+      Optimality remains open for many sizes.
     </p>
     <Records />
   </div>

@@ -1,6 +1,16 @@
 export const source =
-  'https://github.com/sortforge/sortforge/blob/85b47085cde809cbcc1bb3bad04027cb0ee1ceee/'
+  'https://github.com/sortforge/sortforge/blob/9399aec276c44d87ee8361e077ae47ec67d6c49b/'
 export const papers = [
+  {
+    id: 'subtree-budget',
+    subject: 'Constructions',
+    title:
+      'An entropy budget in every subtree: binary image compression by disjoint pairings and a sorting bound below eight',
+    abstract:
+      'Choosing disjoint pairings in a complete binary tree so that every subtree’s realized transition costs fit inside its input entropy contracts mean potential by 0.9392 per level. Rounding the leaves produces a binary cover below 5.531 comparisons per wire per bit, and reserve transfer gives S(N) ≤ 7.324475 N log₂ N + O(N). The construction is existential with a galactic threshold.',
+    file: 'subtree_budget',
+    proof: 'SubtreeBudgetSort',
+  },
   {
     id: 'split-price',
     subject: 'Lower bounds',
